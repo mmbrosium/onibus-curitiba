@@ -2,6 +2,18 @@
 
 Formato baseado em "Keep a Changelog".
 
+## [0.13.2] — 2026-11-30
+### Corrigido
+- O mapa procurava o elemento `#mapaStatus`, removido no layout v0.12. O erro interrompia o
+  carregamento antes de pedir a localização, então o **trecho a pé** nunca aparecia.
+### Adicionado
+- `CLAUDE.md` (contexto do projeto pra qualquer sessão continuar) e `docs/pedido-acesso-dados.md`.
+
+## [0.13.1] / [0.13.0] / [0.12.0] / [0.11.x] — 2026-11
+- Layout estilo Maps (mapa em tela cheia + trajeto deslizante), busca de endereço restrita a
+  Curitiba, gate casa/trabalho, parser da "fita" (`extrair_tabela.py`), correção dos modais.
+  Detalhes no modal "O que mudou?" do app.
+
 ## [0.10.0] — 2026-10-30
 ### Adicionado
 - **Setas de sentido (verde)** sobre o trecho usado de cada linha, mostrando pra onde a viagem segue.

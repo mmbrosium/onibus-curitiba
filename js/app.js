@@ -149,7 +149,9 @@ function initMapa() {
   mapObj = L.map("map");
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
     { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(mapObj);
-  const status = document.getElementById("mapaStatus");
+  // o #mapaStatus saiu no layout v0.12; sem esse fallback o código parava aqui
+  // e nunca pedia a localização (trecho a pé sumia)
+  const status = document.getElementById("mapaStatus") || { textContent: "" };
   fetch("dados/mapa.json").then(r => r.json()).then(d => {
     const cor = t => t === "tronco" ? "#dc2626" : "#ea580c";
     const solidos = [];
