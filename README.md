@@ -1,39 +1,36 @@
 # Ônibus Curitiba
 
-App pra consultar o transporte de Curitiba, pensado pro celular. Feito em
-HTML, CSS e JavaScript puro (sem framework), com extratores em Python.
+Localizador de rotas de ônibus de Curitiba, pensado pro celular: você diz de onde sai e
+pra onde vai, e ele mostra as melhores combinações de linhas — **priorizando o ônibus na
+porta em vez de caminhada longa** e mostrando quanto você vai esperar em cada terminal.
+Sem anúncio, sem cadastro. HTML, CSS e JavaScript puro, com extrator em Python.
 
-Duas telas:
-- **Meu trajeto** (`index.html`) — monta o caminho casa ⇄ trabalho de quem usa
-  (os endereços ficam só no navegador), com Ida e Volta, baldeação, 1 passagem
-  e os horários reais das alimentadoras.
-- **Todas as linhas** (`linhas.html`) — busca entre as 309 linhas da cidade.
+## A arquitetura
 
-## A arquitetura (importante)
-
-O dado oficial vem no formato **GTFS** (~78 MB). Pesado demais pro celular.
-Por isso o projeto separa **dados** de **código**:
-
-1. **Extratores (Python)** rodam no PC, leem o GTFS e geram arquivos pequenos
-   em `dados/` (`linhas.json`, `trajeto.json`).
-2. **O app (HTML/CSS/JS)** só *lê* esses arquivos. Nenhum horário fica escrito
-   dentro do código — quando a URBS atualiza o feed, roda-se o extrator de novo
-   e o app reflete sozinho.
+O dado oficial vem no formato **GTFS** (~90 MB). O extrator roda no PC, lê o GTFS e gera
+arquivos enxutos em `dados/`; o app só lê esses arquivos e calcula as rotas no próprio
+celular.
 
 ```
 .
-├── index.html          # Meu trajeto
-├── linhas.html         # Busca das 309 linhas
+├── index.html            # o app (abas Rotas e Linhas)
 ├── css/estilo.css
-├── js/app.js           # lógica do Meu trajeto (lê dados/trajeto.json)
-├── js/linhas.js        # lógica da busca   (lê dados/linhas.json)
+├── js/roteador.js        # cálculo de rotas (RAPTOR) — roda no navegador e no Node
+├── js/app.js             # interface
 ├── dados/
-│   ├── trajeto.json    # horários das alimentadoras (gerado)
-│   └── linhas.json     # as 309 linhas (gerado)
-└── extrator/
-    ├── extrair.py          # gera dados/linhas.json
-    └── extrair_trajeto.py  # gera dados/trajeto.json
+│   ├── rede.json         # paradas, terminais, linhas, percursos e tempos (gerado)
+│   ├── horarios_*.json   # partidas por dia (útil, sábado, domingo/feriado) (gerado)
+│   └── tracados/         # desenho de cada linha (gerado)
+├── extrator/
+│   ├── extrair_rede.py   # GTFS -> dados/
+│   └── extrair_tabela.py # parser da "fita" da URBS (quando a credencial chegar)
+└── docs/pedido-acesso-dados.md
 ```
+
+**De onde vêm os tempos:** o GTFS da URBS traz os horários nos *pontos de regulação* de
+cada linha (terminais e algumas estações) — a mesma informação da tabela "saída do
+terminal". Entre esses pontos, o tempo é estimado pela distância e pela velocidade medida
+na própria tabela. Por isso alguns horários aparecem com **~**.
 
 ## ⚠️ Como abrir
 
@@ -45,19 +42,19 @@ não abrindo o arquivo solto no celular (o navegador bloqueia a busca em `file:/
 
 1. Baixe e descompacte o GTFS numa pasta `feed/`:
    https://github.com/benaytms/urbs-gtfs/releases/download/latest/gtfs_curitiba.zip
-2. Rode os extratores:
+2. Rode o extrator:
    ```
-   python extrator/extrair.py feed
-   python extrator/extrair_trajeto.py feed
+   python extrator/extrair_rede.py feed
    ```
 3. Suba os `dados/*.json` atualizados.
 
 ## Roadmap
-- [x] Busca das linhas · Volta · Ida · fiação real (extrator → JSON → app)
-- [ ] Consolidado (ida + volta num resumo)
-- [ ] Minimapa com o traçado das linhas
-- [ ] Busca livre de origem/destino
-- [ ] Tempo real (GPS) e linhas metropolitanas
+- [x] Busca das linhas, traçado real, horários do GTFS
+- [x] Rotas A→B com baldeação em terminal (modo "somente papel")
+- [ ] Caminho a pé rua a rua
+- [ ] Linhas metropolitanas (Metrocard / AMEP)
+- [ ] Tempos reais por horário (histórico de GPS dos dados abertos)
+- [ ] Tempo real (WebService da URBS) e outras cidades
 
 ## Créditos
 Dados da URBS (Curitiba), via feed GTFS mantido pela comunidade a partir dos

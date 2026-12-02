@@ -2,6 +2,22 @@
 
 Formato baseado em "Keep a Changelog".
 
+## [0.14.0] — 2026-12-02
+### Virada: de "meu trajeto" para localizador A→B
+- **Roteador de verdade** pra Curitiba inteira: escolhe origem e destino (endereço, terminal,
+  ponto, GPS ou no mapa) e o app lista as rotas, priorizando **ônibus na porta em vez de
+  caminhada longa** (dá pra trocar pra "mais rápido" ou "menos baldeações").
+- **Tempos da própria tabela da URBS**: os pontos de regulação do GTFS dão o tempo entre
+  terminais/estações por hora do dia; o resto é estimado (marcado com ~).
+- Cartões no estilo Moovit (duração, chegada, linhas, caminhada, "saia em X min", espera no
+  terminal, 1 passagem x nova passagem) e **"pega a que vier"** (ex.: 213 / 212 / 214).
+- Detalhe da rota com mapa (traçado real das linhas) e passo a passo com as paradas.
+- Aba **Linhas** nova: traçado, saídas do dia e paradas com horário de cada linha.
+- Visual novo (ícones, cores por categoria de linha, modo escuro automático).
+### Removido
+- Trajeto fixo antigo (`trajeto.json`, `mapa.json`, `linhas.json` e seus extratores).
+  `linhas.html` agora redireciona pra aba Linhas.
+
 ## [0.13.2] — 2026-11-30
 ### Corrigido
 - O mapa procurava o elemento `#mapaStatus`, removido no layout v0.12. O erro interrompia o

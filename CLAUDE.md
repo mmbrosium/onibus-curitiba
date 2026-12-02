@@ -31,29 +31,40 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
 - Troncais/ligeirinhos andam em **canaleta** (pouco afetados por trânsito); alimentadoras e
   convencionais sofrem mais. O fator trânsito deve pesar por tipo de linha.
 
-## Estado atual (v0.13.2)
-- `index.html` + `js/app.js`: **trajeto fixo** do autor (casa Bacacheri ⇄ trabalho centro,
-  via Terminal Cabral; linhas 203/250 troncais, 212/213/214 alimentadoras). Casa/Trabalho
-  digitados só viram pino no mapa — **ainda não há roteador**.
-- Tempos de trecho são constantes em `js/app.js` (`EST`).
-- `dados/mapa.json` é pré-gerado só para esse trajeto (`extrator/extrair_mapa.py`).
-- `linhas.html`: busca nas 309 linhas (`dados/linhas.json`).
-- `extrator/extrair_tabela.py`: parser da "fita" (getTabelaLinha) pronto, esperando credencial.
-- Limitação conhecida do GTFS de Curitiba: só traz horário de **saída do terminal de origem**;
-  paradas do meio vêm sem horário.
+## Estado atual (v0.14.0)
+- **Roteador A→B funcionando** (modo Somente Papel), estilo Moovit, sem anúncio/Uber/"baixe o app".
+  - `extrator/extrair_rede.py` lê o GTFS e gera `dados/rede.json` (paradas, estações, linhas,
+    padrões de percurso + modelo de tempo), `dados/horarios_<servico>.json` e
+    `dados/tracados/<linha>.json` (desenho, carregado sob demanda).
+  - **Descoberta importante:** no GTFS da URBS cada *ponto de regulação* vira uma "viagem"
+    (o ponto está no `trip_id`). Linhas com 2+ pontos no mesmo sentido (203, X49…) dão o
+    **tempo de tabela entre pontos**, por hora. O resto é interpolado pela distância do
+    traçado com a velocidade medida da própria tabela por categoria/hora.
+  - `js/roteador.js`: RAPTOR (até 3 ônibus) com raios de caminhada diferentes + custo
+    generalizado (perfis: menos caminhada [padrão], mais rápido, menos baldeações). Junta a
+    mesma linha partida em dois padrões (ex.: 250 na Estação Central). "Pega a que vier" =
+    outras linhas no mesmo trecho com tempo parecido. 1 passagem só se as trocas forem
+    dentro de terminal/tubo.
+  - `js/app.js`: telas Rotas (origem/destino, hora, preferência, cartões, detalhe com mapa
+    e passo a passo) e Linhas (busca, traçado, saídas do dia, paradas com horário).
+  - Endereço: busca local (terminais/tubos/pontos) + Nominatim (só ao confirmar a busca),
+    GPS, escolher no mapa. Casa/Trabalho/recentes no localStorage (`oc_*`).
+- **Categorias das linhas** são deduzidas (o GTFS não traz). Expresso é lista fixa;
+  `CATEGORIA_MANUAL` no extrator corrige erros.
+- Teste do roteador sem navegador: `node` + `require("./js/roteador.js")` (ver exemplo no
+  histórico do commit v0.14.0).
 
-## Próximos passos (ordem combinada)
-1. ~~Corrigir bug do GPS (`#mapaStatus`)~~ ✔ v0.13.2
-2. Visual novo (ícones, cartões de rota estilo Maps, cores coerentes com URBS, dark mode).
-3. Roteador A→B "Somente Papel": extrator gera paradas + linhas + terminais + traçados da
-   cidade inteira; app calcula opções (a pé → linha → terminal → linha → a pé) e ordena por
-   tempo total e espera no terminal.
-4. Modelo multi-cidade (pasta `cidades/<id>/` com config + dados), começando por RMC/AMEP.
-5. Histórico de GPS (dados abertos) → tempos reais por horário.
-6. Tempo real quando a credencial da URBS chegar.
+## Próximos passos
+1. Conferir categorias/cores das linhas com quem conhece (Ligeirinho x Troncal etc.).
+2. Caminho a pé rua a rua (hoje é linha reta ×1,3).
+3. Modelo multi-cidade (`cidades/<id>/`), começando por RMC/AMEP (Metrocard) via PDF→GTFS.
+4. Histórico de GPS (dados abertos) → tempos reais por horário.
+5. Tempo real quando a credencial da URBS chegar (`docs/pedido-acesso-dados.md`).
+6. PWA (instalar na tela inicial, funcionar offline com os dados em cache).
 
 ## Convenções
 - Textos do app e commits em **português**.
-- Versão aparece em `index.html` (rodapé do trajeto + modal "O que mudou?") e no `CHANGELOG.md`.
+- Versão aparece em `index.html` (folha "Sobre", `#versao`) e no `CHANGELOG.md`.
+- Regerar dados: baixar o GTFS (README) e `python extrator/extrair_rede.py feed`.
 - App servido por HTTP (GitHub Pages); `file://` não funciona por causa do `fetch`.
 - Para testar local: `python3 -m http.server` na raiz.
