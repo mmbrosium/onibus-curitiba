@@ -51,8 +51,7 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
     GPS, escolher no mapa. Casa/Trabalho/recentes no localStorage (`oc_*`).
 - **Categorias das linhas** são deduzidas (o GTFS não traz). Expresso é lista fixa;
   `CATEGORIA_MANUAL` no extrator corrige erros.
-- Teste do roteador sem navegador: `node` + `require("./js/roteador.js")` (ver exemplo no
-  histórico do commit v0.14.0).
+- Teste do roteador sem navegador: `node testes/roteador.js`.
 
 ## Próximos passos
 1. Conferir categorias/cores das linhas com quem conhece (Ligeirinho x Troncal etc.).
