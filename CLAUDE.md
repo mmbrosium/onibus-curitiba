@@ -57,6 +57,7 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
 1. Conferir categorias/cores das linhas com quem conhece (Ligeirinho x Troncal etc.).
 2. Caminho a pé rua a rua (hoje é linha reta ×1,3).
 3. Modelo multi-cidade (`cidades/<id>/`), começando por RMC/AMEP (Metrocard) via PDF→GTFS.
+   Pedidos de dados enviados/a enviar: `docs/emails-sistemas.md` (tabela de acompanhamento no fim).
 4. Histórico de GPS (dados abertos) → tempos reais por horário.
 5. Tempo real quando a credencial da URBS chegar (`docs/pedido-acesso-dados.md`).
 6. PWA (instalar na tela inicial, funcionar offline com os dados em cache).

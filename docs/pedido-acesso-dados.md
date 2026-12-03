@@ -1,5 +1,8 @@
 # Como pedir acesso aos dados
 
+> E-mails prontos (AMEP, Metrocard, Araucária, São José dos Pinhais, URBS) e tabela de
+> contatos: [`emails-sistemas.md`](emails-sistemas.md).
+
 ## 1. Curitiba — WebService da URBS (tempo real + "fita")
 
 **O que é:** o serviço que dá a posição dos ônibus (GPS), a tabela horária por ponto de
