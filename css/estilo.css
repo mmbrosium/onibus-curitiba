@@ -32,7 +32,7 @@ a{color:var(--acento)}
 .marca{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.02rem;height:44px}
 .marca .ic{color:var(--acento)}
 .marca span{flex:1}
-.abas{display:flex;gap:20px}
+.abas{display:flex;gap:18px}
 .abas button{padding:10px 2px;font-size:.88rem;font-weight:600;color:var(--topoSub);border-bottom:3px solid transparent;letter-spacing:.02em;text-transform:uppercase}
 .abas button.on{color:var(--topoTxt);border-bottom-color:var(--acento)}
 
@@ -100,6 +100,44 @@ main{flex:1;display:flex;flex-direction:column}
 .carregando::before{content:"";display:block;width:26px;height:26px;margin:0 auto 10px;border-radius:50%;
   border:3px solid var(--linha);border-top-color:var(--acento);animation:gira .8s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}
+
+/* ---------- encontro ---------- */
+.encIntro{color:var(--topoSub);font-size:.85rem;margin:0 4px 10px}
+.pessoa{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.pessoa .campo{flex:1;min-width:0}
+.pessoa .tira{color:var(--topoSub)}
+.bolaP{width:24px;height:24px;border-radius:50%;color:#fff;font-size:.78rem;font-weight:800;display:inline-flex;align-items:center;
+  justify-content:center;flex:none;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.bolaP.sm{width:20px;height:20px;font-size:.68rem;border-width:1.5px;box-shadow:none}
+.busca .filtros{padding-left:32px}
+.filtro:disabled{opacity:.4}
+.encNome{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:1.02rem;min-width:0}
+.encNome .ic{color:var(--sub)}
+.encNome.grande{font-size:1.15rem}
+.encLista{list-style:none;margin-top:8px}
+.encLista li{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:.86rem}
+.encLista .nomeP{min-width:58px;color:var(--sub);font-weight:600}
+.encLista .cadeia.mini{margin:0;flex:1;min-width:0;gap:3px}
+.encLista .cadeia.mini .chip{font-size:.74rem;padding:2px 5px 2px 4px}
+.encLista .tmin{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.encLista.det li{display:block;border-bottom:1px solid var(--linha);padding:10px 0}
+.encLista.det li > button{display:flex;align-items:center;gap:10px;width:100%;text-align:left}
+.encLista.det .nomeP{flex:1;color:var(--txt);display:flex;flex-direction:column}
+.encLista.det .nomeP span{font-size:.8rem;color:var(--sub);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.encLista.det .tmin{display:flex;flex-direction:column;align-items:flex-end}
+.encLista.det .tmin small{font-size:.75rem;color:var(--sub);font-weight:500}
+.encLista.det .cadeia.mini{margin:6px 0 0 34px}
+.acoesEnc{display:flex;gap:8px;margin:12px 0 4px}
+.btnSec{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:42px;border-radius:10px;
+  border:1.5px solid var(--linha);font-weight:600;font-size:.88rem}
+.btnSec .ic{width:18px;height:18px;color:var(--acento)}
+.voltaEnc{display:inline-flex;align-items:center;gap:4px;color:var(--acento);font-weight:600;font-size:.86rem;margin-bottom:8px}
+.pertoLista{list-style:none;margin-top:4px}
+.pertoLista li{padding:8px 0;border-bottom:1px solid var(--linha);display:flex;flex-direction:column}
+.pertoLista li span{font-size:.8rem;color:var(--sub)}
+.mkEncontro{width:34px;height:34px;border-radius:50%;background:var(--acento);color:#fff;display:flex;align-items:center;justify-content:center;
+  border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.mkEncontro .ic{width:18px;height:18px}
 
 /* ---------- linhas ---------- */
 .buscaLinhas{display:flex;align-items:center;gap:10px;background:var(--topo2);padding:12px 16px;color:var(--topoSub)}

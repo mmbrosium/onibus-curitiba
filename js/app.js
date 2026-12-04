@@ -52,6 +52,7 @@ async function carrega() {
     montaIndiceLugares();
     renderLinhas("");
     planeja();
+    renderEnc(true);
   } catch (e) {
     $("#resultados").innerHTML = `<div class="vazio">Não consegui carregar a rede de ônibus.<br>Abra pelo endereço do GitHub Pages (não pelo arquivo solto).</div>`;
   }
@@ -228,7 +229,8 @@ function abreLugar(alvo) {
   alvoLugar = alvo;
   const inp = $("#lugarInput");
   inp.value = "";
-  inp.placeholder = alvo === "origem" ? "De onde você sai?" : alvo === "destino" ? "Para onde vai?" : alvo === "fav:casa" ? "Endereço de casa" : "Endereço do trabalho";
+  inp.placeholder = alvo.startsWith("enc:") ? `De onde ${nomePessoa(+alvo.slice(4)).toLowerCase() === "você" ? "você sai" : nomePessoa(+alvo.slice(4)) + " sai"}?` :
+    alvo === "origem" ? "De onde você sai?" : alvo === "destino" ? "Para onde vai?" : alvo === "fav:casa" ? "Endereço de casa" : "Endereço do trabalho";
   $("#lugarDica").textContent = alvo.startsWith("fav:") ? "Fica salvo só neste aparelho." : "";
   listaLugar("");
   abreTela("telaLugar");
@@ -306,6 +308,12 @@ function defineLugar(l) {
   const lugar = { nome: l.nome, sub: l.sub || "", lat: l.lat, lon: l.lon, gps: !!l.gps };
   if (alvoLugar.startsWith("fav:")) {
     salvaFav(alvoLugar.slice(4), lugar);
+  } else if (alvoLugar.startsWith("enc:")) {
+    ENC.pessoas[+alvoLugar.slice(4)] = lugar;
+    if (!lugar.gps) addRecente(lugar);
+    salvaEnc();
+    fechaTela();
+    return renderEnc(true);
   } else {
     estado[alvoLugar] = lugar;
     addRecente(lugar);
@@ -370,15 +378,20 @@ function enquadra(pts) {
 }
 
 // ---------------------------------------------------------------- detalhe da rota
-async function abreRota(j) {
+async function abreRota(j, lo = estado.origem, ld = estado.destino, extraTopo = "") {
   abreTela("telaDetalhe");
   $("#painel").classList.remove("alto");
   preparaMapa();
-  const o = [estado.origem.lat, estado.origem.lon], d = [estado.destino.lat, estado.destino.lon];
-  const todos = [o, d];
+  const o = [lo.lat, lo.lon], d = [ld.lat, ld.lon];
   L.marker(o, { icon: mkIcone("mkPonta o"), interactive: false }).addTo(camada);
   L.marker(d, { icon: mkIcone("mkPonta d"), interactive: false }).addTo(camada);
-  renderPassos(j);
+  renderPassos(j, lo, ld, extraTopo);
+  enquadra(await desenhaJornada(j, o, d));
+}
+
+// desenha as pernas de uma jornada no mapa; devolve os pontos pra enquadrar
+async function desenhaJornada(j, o, d) {
+  const todos = [o, d];
   for (let i = 0; i < j.pernas.length; i++) {
     const p = j.pernas[i];
     if (p.tipo === "andar") linhaPe([p.de === "origem" ? o : ptP(p.de), p.ate === "destino" ? d : ptP(p.ate)]);
@@ -393,7 +406,7 @@ async function abreRota(j) {
       [p.de, p.ate].forEach(s => L.marker(ptP(s), { icon: mkIcone("mkParada", `--cor:${cor}`), interactive: false }).addTo(camada));
     }
   }
-  enquadra(todos);
+  return todos;
 }
 
 function paradasDoTrecho(p) {
@@ -405,10 +418,9 @@ function paradasDoTrecho(p) {
   return out;
 }
 
-function renderPassos(j) {
-  const o = estado.origem, d = estado.destino;
+function renderPassos(j, o = estado.origem, d = estado.destino, extraTopo = "") {
   const selo = j.passagens === 1 ? `<span class="selo ok">1 passagem</span>` : `<span class="selo aviso">${j.passagens} passagens</span>`;
-  let h = `<div class="resumo"><div class="cTopo"><span class="cDur">${minTxt(j.dur)}</span><span class="cChega">· ${hm(j.saiDeCasa)} → ~${hm(j.chega)}</span><span class="selos">${selo}</span></div>
+  let h = extraTopo + `<div class="resumo"><div class="cTopo"><span class="cDur">${minTxt(j.dur)}</span><span class="cChega">· ${hm(j.saiDeCasa)} → ~${hm(j.chega)}</span><span class="selos">${selo}</span></div>
     <div class="cadeia">${cadeia(j)}</div></div><ol class="passos">`;
   h += `<li class="passo ponta"><div class="hr">${hm(j.saiDeCasa)}</div><div class="eixo" style="--cor:#14171f"><span class="no"></span></div>
     <div class="ct"><b>${esc(o.nome)}</b><div class="d">Saída</div></div></li>`;
@@ -458,6 +470,8 @@ function renderPassos(j) {
     <p class="estimado">Horários sem ~ são da tabela oficial da URBS (ponto de regulação). Os com ~ são estimados pela distância e pela velocidade da própria tabela — o ônibus pode adiantar ou atrasar.</p>`;
   $("#painelCorpo").innerHTML = h;
   $("#painelCorpo").scrollTop = 0;
+  const vt = $("#painelCorpo").querySelector("[data-volta-enc]");
+  if (vt) vt.onclick = () => abreEncontro(+vt.dataset.voltaEnc, true);
   $("#painelCorpo").querySelectorAll("[data-par]").forEach(b => b.onclick = () => $("#par" + b.dataset.par).classList.toggle("on"));
 }
 
@@ -473,6 +487,180 @@ function abreDireto(modo) {
   $("#painelCorpo").innerHTML = `<div class="resumo"><div class="cTopo"><span class="cDur">${minTxt(r.min)}</span>
     <span class="cChega">${modo === "bike" ? "de bicicleta" : "a pé"} · ${(r.m / 1000).toFixed(1)} km</span></div></div>
     <p class="estimado">Estimativa pela distância em linha reta (+30% pelas ruas). Ainda não traçamos o caminho rua a rua.</p>`;
+}
+
+// ---------------------------------------------------------------- ponto de encontro
+// Cada pessoa diz de onde sai; o roteador acha o lugar em que a viagem MAIS LONGA
+// do grupo é a menor possível (justo pra todo mundo) e mostra a rota de cada um.
+const CORES_PESSOA = ["#2563eb", "#db2777", "#7c3aed", "#0891b2", "#ca8a04", "#16a34a"];
+const ENC = { pessoas: [], res: null, t0: 0 };
+ENC.pessoas = (LS.get("oc_encontro", null) || [null, null]).map(x => x && x.lat != null ? x : null);
+while (ENC.pessoas.length < 2) ENC.pessoas.push(null);
+const nomePessoa = i => i === 0 ? "Você" : `Amigo ${i}`;
+const salvaEnc = () => LS.set("oc_encontro", ENC.pessoas.map(p => p && !p.gps ? p : null));
+const bolaP = (i, sm = "") => `<span class="bolaP ${sm}" style="background:${CORES_PESSOA[i % CORES_PESSOA.length]}">${i + 1}</span>`;
+const TIPOS_LUGAR = { cafe: "Café", restaurant: "Restaurante", bar: "Bar", pub: "Bar", fast_food: "Lanchonete",
+  ice_cream: "Sorveteria", food_court: "Praça de alimentação", mall: "Shopping" };
+let encSeq = 0;
+
+function renderEnc(calcular) {
+  $("#encPessoas").innerHTML = ENC.pessoas.map((p, i) => `<div class="pessoa">${bolaP(i)}
+    <button class="campo" data-enc="${i}">${p ? esc(p.nome) : `<span class="ph">De onde ${i === 0 ? "você sai" : nomePessoa(i) + " sai"}?</span>`}</button>
+    ${ENC.pessoas.length > 2 ? `<button class="icBtn tira" data-tira="${i}" aria-label="Remover pessoa">${ic("fechar")}</button>` : `<span class="icBtn"></span>`}</div>`).join("");
+  $("#encPessoas").querySelectorAll("[data-enc]").forEach(b => b.onclick = () => abreLugar("enc:" + b.dataset.enc));
+  $("#encPessoas").querySelectorAll("[data-tira]").forEach(b => b.onclick = () => {
+    ENC.pessoas.splice(+b.dataset.tira, 1); salvaEnc(); renderEnc(true);
+  });
+  $("#btnAddPessoa").disabled = ENC.pessoas.length >= 6;
+  $("#txtHoraEnc").textContent = $("#txtHora").textContent;
+  if (calcular) calculaEnc();
+}
+$("#btnAddPessoa").onclick = () => { if (ENC.pessoas.length < 6) { ENC.pessoas.push(null); renderEnc(false); abreLugar("enc:" + (ENC.pessoas.length - 1)); } };
+$("#btnHoraEnc").onclick = () => $("#btnHora").click();
+
+const minPe = (a, b) => Roteador.hav(a.lat, a.lon, b.lat, b.lon) * Roteador.SINUOSO / Roteador.ANDAR;
+
+async function calculaEnc() {
+  const box = $("#encResultados");
+  const ps = ENC.pessoas.map((p, i) => ({ p, i })).filter(x => x.p);
+  if (ps.length < 2) {
+    box.innerHTML = `<div class="vazio">${ic("grupo")}<br>Coloque de onde cada pessoa sai.<br>O app procura o lugar em que <b>ninguém</b> precisa atravessar a cidade sozinho — a viagem mais longa do grupo fica a menor possível.</div>`;
+    return;
+  }
+  if (!REDE) { box.innerHTML = `<div class="carregando">Carregando as linhas…</div>`; return; }
+  const seq = ++encSeq;
+  box.innerHTML = `<div class="carregando">Procurando o lugar mais justo pra todo mundo…</div>`;
+  const quando = estado.quando || new Date();
+  const t0 = quando.getHours() * 60 + quando.getMinutes();
+  try { await preparaServico(quando); } catch (e) { box.innerHTML = `<div class="vazio">Não consegui carregar os horários.</div>`; return; }
+  await new Promise(r => setTimeout(r, 30));
+  if (seq !== encSeq) return;
+  const r = REDE.encontro(ps.map(x => x.p), t0, { max: 4 });
+  if (r.semAcesso.length) {
+    const quem = r.semAcesso.map(k => nomePessoa(ps[k].i)).join(", ");
+    box.innerHTML = `<div class="vazio">${esc(quem)} está a mais de 900 m de qualquer ponto de ônibus. Escolha um ponto mais perto de uma linha.</div>`;
+    return;
+  }
+  // rota de verdade (a mesma da aba Rotas) de cada pessoa até cada ponto
+  ENC.t0 = t0;
+  ENC.res = r.pontos.map(pt => {
+    const lugar = { nome: pt.nome, sub: pt.tipo === "terminal" ? "Terminal" : pt.tipo === "tubo" ? "Estação-tubo" : "Ponto de ônibus", lat: pt.lat, lon: pt.lon };
+    const rotas = ps.map(x => {
+      const pe = minPe(x.p, pt);
+      const j = REDE.planejar(x.p, pt, t0, { perfil: estado.perfil, max: 1 }).opcoes[0] || null;
+      // perto o bastante: a pé ganha do ônibus
+      if (!j || pe <= j.chega - t0) return { i: x.i, pessoa: x.p, j: null, pe, chega: t0 + pe, dur: pe };
+      return { i: x.i, pessoa: x.p, j, pe, chega: j.chega, dur: j.chega - t0 };
+    });
+    const ultimo = Math.max(...rotas.map(x => x.chega));
+    return { pt, lugar, rotas, ultimo, pior: Math.max(...rotas.map(x => x.dur)), soma: rotas.reduce((a, x) => a + x.dur, 0) };
+  }).sort((a, b) => a.pior - b.pior || a.soma - b.soma);
+  renderEncResultados();
+}
+
+function cadeiaMini(r) {
+  if (!r.j) return `<span class="pe">${ic("andar")}${Math.max(1, Math.round(r.pe))}</span>`;
+  return r.j.pernas.filter(p => p.tipo === "onibus").map(p => chip(p.linha)).join("");
+}
+
+function renderEncResultados() {
+  const box = $("#encResultados");
+  if (!ENC.res.length) { box.innerHTML = `<div class="vazio">Não achei um ponto que todo mundo alcance nesse horário.</div>`; return; }
+  box.innerHTML = `<div class="secao">Onde se encontrar</div>` + ENC.res.map((e, k) => `<button class="cartao" data-enc-op="${k}">
+    <div class="cTopo"><span class="encNome">${ic(e.pt.tipo === "parada" ? "pino" : "onibus")}${esc(e.pt.nome)}</span>
+      <span class="selos">${k === 0 ? `<span class="selo ok">mais justo</span>` : ""}</span></div>
+    <div class="cRodape">Todo mundo chega até <b>~${hm(e.ultimo)}</b> · viagem mais longa: <b>${minTxt(e.pior)}</b></div>
+    <ul class="encLista">${e.rotas.map(r => `<li>${bolaP(r.i, "sm")}<span class="nomeP">${esc(nomePessoa(r.i))}</span>
+      <span class="cadeia mini">${cadeiaMini(r)}</span><span class="tmin">${minTxt(r.dur)}</span></li>`).join("")}</ul>
+  </button>`).join("") +
+    `<p class="nota">"Mais justo" = o lugar em que a pessoa que mais demora leva o menor tempo. Tempos contados a partir de ${hm(ENC.t0)}, com a tabela da URBS (estimados).</p>`;
+  box.querySelectorAll("[data-enc-op]").forEach(b => b.onclick = () => abreEncontro(+b.dataset.encOp));
+}
+
+async function abreEncontro(k, jaAberta) {
+  const e = ENC.res[k];
+  if (!jaAberta) abreTela("telaDetalhe");
+  $("#painel").classList.remove("alto");
+  preparaMapa();
+  const pt = [e.pt.lat, e.pt.lon], todos = [pt];
+  for (const r of e.rotas) {
+    const o = [r.pessoa.lat, r.pessoa.lon];
+    if (r.j) todos.push(...await desenhaJornada(r.j, o, pt));
+    else { linhaPe([o, pt]); todos.push(o); }
+  }
+  e.rotas.forEach(r => L.marker([r.pessoa.lat, r.pessoa.lon], { interactive: false,
+    icon: L.divIcon({ className: "mk", html: bolaP(r.i), iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(camada));
+  L.marker(pt, { interactive: false, icon: L.divIcon({ className: "mk", html: `<div class="mkEncontro">${ic("grupo")}</div>`, iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(camada);
+  enquadra(todos);
+  $("#painelCorpo").innerHTML = `<div class="resumo"><div class="cTopo"><span class="encNome grande">${esc(e.pt.nome)}</span></div>
+      <div class="cRodape">${esc(e.lugar.sub)} · todo mundo chega até <b>~${hm(e.ultimo)}</b></div></div>
+    <ul class="encLista det">${e.rotas.map((r, n) => `<li><button data-rota="${n}">${bolaP(r.i)}<span class="nomeP"><b>${esc(nomePessoa(r.i))}</b><span>sai de ${esc(r.pessoa.nome)}</span></span>
+      <span class="tmin">${minTxt(r.dur)}<small>chega ~${hm(r.chega)}</small></span>${ic("seta", "ic sm")}</button>
+      <div class="cadeia mini">${r.j ? cadeia(r.j) : `<span class="pe">${ic("andar")}${Math.max(1, Math.round(r.pe))} min a pé</span>`}</div></li>`).join("")}</ul>
+    <div class="acoesEnc">
+      <button class="btnSec" id="btnCompartilhar">${ic("compartilhar")} Mandar pros amigos</button>
+      <button class="btnSec" id="btnPerto">${ic("busca")} O que tem perto</button>
+    </div>
+    <div id="pertoLista"></div>
+    <p class="estimado">Tempos estimados pela tabela da URBS, saindo às ${hm(ENC.t0)}. Toque numa pessoa pra ver o passo a passo dela.</p>`;
+  $("#painelCorpo").scrollTop = 0;
+  $("#painelCorpo").querySelectorAll("[data-rota]").forEach(b => b.onclick = () => {
+    const r = e.rotas[+b.dataset.rota];
+    const volta = `<button class="voltaEnc" data-volta-enc="${k}">${ic("voltar", "ic sm")} Voltar pro encontro</button>`;
+    const lugarP = { ...r.pessoa, nome: `${nomePessoa(r.i)} · ${r.pessoa.nome}` };
+    if (r.j) abreRota(r.j, lugarP, e.lugar, volta);
+    else {
+      preparaMapa(); linhaPe([[r.pessoa.lat, r.pessoa.lon], pt]); enquadra([[r.pessoa.lat, r.pessoa.lon], pt]);
+      $("#painelCorpo").innerHTML = volta + `<div class="resumo"><div class="cTopo"><span class="cDur">${minTxt(r.pe)}</span><span class="cChega">a pé até ${esc(e.pt.nome)}</span></div></div>`;
+      $("#painelCorpo").querySelector("[data-volta-enc]").onclick = () => abreEncontro(k, true);
+    }
+  });
+  $("#btnCompartilhar").onclick = () => compartilhaEnc(e);
+  $("#btnPerto").onclick = () => buscaPerto(e);
+}
+
+async function compartilhaEnc(e) {
+  const linhas = e.rotas.map(r => {
+    const bus = r.j ? r.j.pernas.filter(p => p.tipo === "onibus").map(p => REDE.linhas[p.linha].id).join(" + ") : "a pé";
+    return `• ${nomePessoa(r.i)}: ${minTxt(r.dur)} (${bus})`;
+  }).join("\n");
+  const txt = `Bora se encontrar em ${e.pt.nome}? Todo mundo chega até ~${hm(e.ultimo)}.\n${linhas}\n\nhttps://www.openstreetmap.org/?mlat=${e.pt.lat}&mlon=${e.pt.lon}#map=17/${e.pt.lat}/${e.pt.lon}`;
+  try {
+    if (navigator.share) await navigator.share({ title: "Ponto de encontro", text: txt });
+    else { await navigator.clipboard.writeText(txt); $("#btnCompartilhar").lastChild.textContent = " Copiado!"; }
+  } catch (err) { /* cancelou */ }
+}
+
+let camadaPerto = null;
+async function buscaPerto(e) {
+  const box = $("#pertoLista");
+  box.innerHTML = `<div class="carregando">Procurando cafés, restaurantes e shoppings…</div>`;
+  const { lat, lon } = e.pt;
+  const q = `[out:json][timeout:15];(nwr(around:450,${lat},${lon})[amenity~"^(cafe|restaurant|bar|pub|fast_food|ice_cream|food_court)$"][name];` +
+    `nwr(around:700,${lat},${lon})[shop=mall][name];);out center 60;`;
+  let itens = [];
+  try {
+    const r = await fetch("https://overpass-api.de/api/interpreter", { method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) });
+    const j = await r.json();
+    const vistos = new Set();
+    itens = (j.elements || []).map(x => {
+      const la = x.lat ?? (x.center && x.center.lat), lo = x.lon ?? (x.center && x.center.lon);
+      const tipo = x.tags.shop === "mall" ? "mall" : x.tags.amenity;
+      return { nome: x.tags.name, tipo, lat: la, lon: lo, m: Roteador.hav(lat, lon, la, lo) };
+    }).filter(x => x.lat != null && !vistos.has(x.nome) && vistos.add(x.nome))
+      .sort((a, b) => (b.tipo === "mall") - (a.tipo === "mall") || a.m - b.m).slice(0, 15);
+  } catch (err) {
+    box.innerHTML = `<p class="nota">Não consegui buscar os lugares agora (o serviço do OpenStreetMap pode estar ocupado). Tente de novo em instantes.</p>`;
+    return;
+  }
+  if (camadaPerto) camadaPerto.clearLayers(); else camadaPerto = L.layerGroup().addTo(mapa);
+  itens.forEach(x => L.circleMarker([x.lat, x.lon], { radius: 6, color: "#fff", weight: 2, fillColor: "#0e9f6e", fillOpacity: 1 })
+    .bindTooltip(esc(x.nome)).addTo(camadaPerto));
+  box.innerHTML = itens.length ? `<div class="tit3">Perto do ponto</div><ul class="pertoLista">${itens.map(x => `<li>
+      <b>${esc(x.nome)}</b><span>${TIPOS_LUGAR[x.tipo] || "Lugar"} · ${Math.max(1, Math.round(x.m * Roteador.SINUOSO / Roteador.ANDAR))} min a pé</span></li>`).join("")}</ul>
+      <p class="nota">Lugares do OpenStreetMap — pode faltar algum.</p>`
+    : `<p class="nota">Não achei café, restaurante ou shopping cadastrado perto desse ponto no OpenStreetMap.</p>`;
 }
 
 // ---------------------------------------------------------------- linhas
@@ -593,7 +781,7 @@ $("#okHora").onclick = () => {
     const [h, mi] = ($("#inHora").value || "").split(":").map(Number);
     estado.quando = (y && h >= 0) ? new Date(y, mo - 1, d, h, mi || 0) : null;
   }
-  fechaFolha(); planeja();
+  fechaFolha(); planeja(); renderEnc(ENC.pessoas.filter(Boolean).length >= 2);
 };
 // preferência
 $("#btnPerfil").onclick = () => {
@@ -602,10 +790,12 @@ $("#btnPerfil").onclick = () => {
 };
 $("#opcoesPerfil").onclick = e => {
   const p = e.target.closest("button")?.dataset.p; if (!p) return;
-  estado.perfil = p; LS.set("oc_perfil", p); fechaFolha(); planeja();
+  estado.perfil = p; LS.set("oc_perfil", p); fechaFolha(); planeja(); if (ENC.res) calculaEnc();
 };
 
 if (location.hash === "#linhas") $("#abas button[data-v=linhas]").click();
+if (location.hash === "#encontro") $("#abas button[data-v=encontro]").click();
+renderEnc(false);
 pintaCampos();
 mostraInicio();
 carrega();

@@ -22,3 +22,12 @@ mostra("Bacacheri → Portão", bacacheri, portao, 7 * 60 + 14);
 mostra("Bacacheri → Portão", bacacheri, portao, 7 * 60 + 14, "mais_rapido");
 mostra("Portão → Bacacheri", portao, bacacheri, 18 * 60);
 mostra("Centro → Pinheirinho", { lat: -25.4284, lon: -49.2733 }, { lat: -25.5122, lon: -49.2955 }, 12 * 60);
+
+// ponto de encontro: Bacacheri (norte) + Pinheirinho (sul) + Campo Comprido (oeste)
+const grupo = [bacacheri, { lat: -25.5122, lon: -49.2955 }, { lat: -25.4440, lon: -49.3460 }];
+const t = Date.now(), enc = rede.encontro(grupo, 19 * 60);
+console.log(`\n== Ponto de encontro (3 pessoas, 19:00) · ${Date.now() - t} ms`);
+for (const p of enc.pontos) {
+  const tempos = grupo.map(g => { const r = rede.planejar(g, p, 19 * 60); return r.opcoes[0] ? Math.round(r.opcoes[0].dur) + " min" : "—"; });
+  console.log(`${p.nome} (${p.tipo}) · pior ${Math.round(p.pior)} min · soma ${Math.round(p.soma)} · rotas: ${tempos.join(", ")}`);
+}

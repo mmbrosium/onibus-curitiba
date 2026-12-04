@@ -30,6 +30,10 @@
   <symbol id="i-recente" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></symbol>
   <symbol id="i-editar" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
+  <symbol id="i-fechar" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="i-grupo" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></symbol>
+  <symbol id="i-compartilhar" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a2.99 2.99 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z"/></symbol>
+  <symbol id="i-mais" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
 </svg>
 
@@ -41,6 +45,7 @@
   </div>
   <nav class="abas" id="abas">
     <button data-v="rotas" class="on">Rotas</button>
+    <button data-v="encontro">Encontro</button>
     <button data-v="linhas">Linhas</button>
   </nav>
 </header>
@@ -63,6 +68,19 @@
       </div>
     </div>
     <div class="resultados" id="resultados"></div>
+  </section>
+
+  <!-- ENCONTRO -->
+  <section class="vista" id="v-encontro">
+    <div class="busca">
+      <p class="encIntro">Cada um coloca de onde sai. O app acha o lugar mais justo pra todo mundo chegar de ônibus.</p>
+      <div id="encPessoas"></div>
+      <div class="filtros">
+        <button class="filtro" id="btnAddPessoa"><svg class="ic"><use href="#i-mais"/></svg>Pessoa</button>
+        <button class="filtro" id="btnHoraEnc"><svg class="ic"><use href="#i-relogio"/></svg><span id="txtHoraEnc">Sair agora</span><svg class="ic sm"><use href="#i-baixo"/></svg></button>
+      </div>
+    </div>
+    <div class="resultados" id="encResultados"></div>
   </section>
 
   <!-- LINHAS -->
@@ -136,7 +154,7 @@
   <p>Ainda não entram: linhas metropolitanas (Metrocard) e tempo real (GPS).</p>
   <h3>Seus dados</h3>
   <p>Casa, trabalho e buscas recentes ficam só neste aparelho. A busca de endereço usa o OpenStreetMap (Nominatim).</p>
-  <p class="sub"><a href="https://github.com/mmbrosium/onibus-curitiba" target="_blank" rel="noopener">Código no GitHub</a> · <span id="versao">v0.14.0</span></p>
+  <p class="sub"><a href="https://github.com/mmbrosium/onibus-curitiba" target="_blank" rel="noopener">Código no GitHub</a> · <span id="versao">v0.15.0</span></p>
 </div>
 
 <script src="js/roteador.js"></script>

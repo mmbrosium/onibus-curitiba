@@ -203,6 +203,7 @@
         }
         if (!marcados.size) break;
       }
+      this._star = star;  // melhor chegada em cada parada (usado no ponto de encontro)
       return jornadas;
     }
 
@@ -318,6 +319,51 @@
       }
       resultado.opcoes = final.slice(0, opts.max || 6);
       return resultado;
+    }
+
+    // ---------------------------------------------------------- ponto de encontro
+    // A partir de uma pessoa, a que horas ela chega (de ônibus/a pé) em cada parada.
+    alcance(o, t0, raio = 900) {
+      const ac = this.perto(o.lat, o.lon, raio).map(([s, m]) => [s, m * SINUOSO / ANDAR]);
+      if (!ac.length) return null;
+      this.raptor(ac, [], t0, 3);
+      return this._star;
+    }
+
+    // Lugar justo pra todo mundo: minimiza a viagem MAIS LONGA do grupo (ninguém
+    // atravessa a cidade sozinho); empate -> menor soma. Devolve pontos variados
+    // (afastados entre si), preferindo terminal/tubo quando empata.
+    encontro(pessoas, t0, opts = {}) {
+      const max = opts.max || 4, afast = opts.afastamento || 900;
+      const stars = pessoas.map(p => this.alcance(p, t0));
+      const semAcesso = stars.map((s, i) => s ? -1 : i).filter(i => i >= 0);
+      if (semAcesso.length) return { pontos: [], semAcesso };
+      const cand = [];
+      for (let s = 0; s < this.n; s++) {
+        let pior = 0, soma = 0, ok = true;
+        for (const st of stars) {
+          const t = st[s];
+          if (t >= INF) { ok = false; break; }
+          const m = t - t0; soma += m; if (m > pior) pior = m;
+        }
+        if (ok) cand.push({ s, pior, soma, est: this.est[s] });
+      }
+      // arredonda em blocos de 2 min pra estação ganhar de ponto de rua quando empata
+      cand.sort((a, b) => Math.round(a.pior / 2) - Math.round(b.pior / 2) || (b.est >= 0) - (a.est >= 0) || a.soma - b.soma);
+      const pontos = [];
+      for (const c of cand) {
+        const la = c.est >= 0 ? this.estacoes[c.est].lat : this.lat[c.s];
+        const lo = c.est >= 0 ? this.estacoes[c.est].lon : this.lon[c.s];
+        if (pontos.some(p => hav(p.lat, p.lon, la, lo) < afast)) continue;
+        pontos.push({
+          s: c.s, lat: la, lon: lo,
+          nome: c.est >= 0 ? this.estacoes[c.est].nome : this.pnome[c.s],
+          tipo: c.est >= 0 ? this.estacoes[c.est].tipo : "parada",
+          pior: c.pior, soma: c.soma,
+        });
+        if (pontos.length >= max) break;
+      }
+      return { pontos, semAcesso: [] };
     }
 
     // estações (ou a própria parada) de embarque/desembarque -> outras linhas que fazem o mesmo trecho

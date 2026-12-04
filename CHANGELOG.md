@@ -2,6 +2,16 @@
 
 Formato baseado em "Keep a Changelog".
 
+## [0.15.0] — 2026-12-04
+### Adicionado
+- **Aba Encontro (ponto de encontro):** cada amigo coloca de onde sai (2 a 6 pessoas) e o app
+  acha o lugar **mais justo** pra todo mundo chegar de ônibus — o que deixa a viagem mais
+  longa do grupo a menor possível. Mostra 4 opções afastadas entre si, com o tempo e as
+  linhas de cada pessoa.
+- No detalhe: mapa com a rota de todos até o ponto, passo a passo de cada pessoa,
+  **"Mandar pros amigos"** (compartilha o resumo) e **"O que tem perto"** (cafés,
+  restaurantes, bares e shoppings do OpenStreetMap).
+
 ## [0.14.0] — 2026-12-02
 ### Virada: de "meu trajeto" para localizador A→B
 - **Roteador de verdade** pra Curitiba inteira: escolhe origem e destino (endereço, terminal,

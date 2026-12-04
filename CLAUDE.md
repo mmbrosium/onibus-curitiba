@@ -31,7 +31,7 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
 - Troncais/ligeirinhos andam em **canaleta** (pouco afetados por trânsito); alimentadoras e
   convencionais sofrem mais. O fator trânsito deve pesar por tipo de linha.
 
-## Estado atual (v0.14.0)
+## Estado atual (v0.15.0)
 - **Roteador A→B funcionando** (modo Somente Papel), estilo Moovit, sem anúncio/Uber/"baixe o app".
   - `extrator/extrair_rede.py` lê o GTFS e gera `dados/rede.json` (paradas, estações, linhas,
     padrões de percurso + modelo de tempo), `dados/horarios_<servico>.json` e
@@ -49,6 +49,11 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
     e passo a passo) e Linhas (busca, traçado, saídas do dia, paradas com horário).
   - Endereço: busca local (terminais/tubos/pontos) + Nominatim (só ao confirmar a busca),
     GPS, escolher no mapa. Casa/Trabalho/recentes no localStorage (`oc_*`).
+- **Ponto de encontro** (aba Encontro, v0.15): `Rede.alcance()` roda o RAPTOR sem destino e
+  devolve a chegada em cada parada; `Rede.encontro()` cruza as pessoas e escolhe paradas que
+  minimizam a viagem mais longa (empate: soma; estação ganha de ponto de rua), afastadas
+  ≥900 m entre si. O app recalcula a rota de cada um com `planejar()`. "O que tem perto"
+  usa a Overpass API (OpenStreetMap). Pessoas salvas em `oc_encontro`.
 - **Categorias das linhas** são deduzidas (o GTFS não traz). Expresso é lista fixa;
   `CATEGORIA_MANUAL` no extrator corrige erros.
 - Teste do roteador sem navegador: `node testes/roteador.js`.
@@ -61,6 +66,8 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
 4. Histórico de GPS (dados abertos) → tempos reais por horário.
 5. Tempo real quando a credencial da URBS chegar (`docs/pedido-acesso-dados.md`).
 6. PWA (instalar na tela inicial, funcionar offline com os dados em cache).
+7. Encontro: opção "chegar até às X" (hoje é "saindo às"), e escolher categoria do lugar
+   (bar, shopping…) antes de calcular.
 
 ## Convenções
 - Textos do app e commits em **português**.
