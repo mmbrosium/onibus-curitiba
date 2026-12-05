@@ -2,6 +2,58 @@
 
 Formato baseado em "Keep a Changelog".
 
+## [0.16.0] — 2026-12-05
+### Adicionado
+- **Instalar como app (PWA)** no celular (Android e iPhone) e no PC: ícone na tela inicial,
+  abre em tela cheia e **funciona sem internet** com os horários guardados. Botão
+  "Instalar o app" (ou instruções) na folha Sobre.
+- Ícone do app.
+- `docs/apresentacao.md`: apresentação do projeto para órgãos de transporte e parceiros, com
+  contrapartidas, roteiro de reunião e respostas às objeções mais prováveis.
+- `ONIBUS_NOTAS.md`: anotações para continuar o trabalho entre sessões (decisões, onde
+  paramos, fila de pedidos).
+### Mudado
+- E-mails aos sistemas (`docs/emails-sistemas.md`) em passo a passo, pedindo GTFS-Realtime,
+  com texto da LAI e em tom de parceria (contrapartidas + convite para reunião).
+
+## [0.15.0] — 2026-12-04
+### Adicionado
+- **Aba Encontro (ponto de encontro):** cada amigo coloca de onde sai (2 a 6 pessoas) e o app
+  acha o lugar **mais justo** pra todo mundo chegar de ônibus — o que deixa a viagem mais
+  longa do grupo a menor possível. Mostra 4 opções afastadas entre si, com o tempo e as
+  linhas de cada pessoa.
+- No detalhe: mapa com a rota de todos até o ponto, passo a passo de cada pessoa,
+  **"Mandar pros amigos"** (compartilha o resumo) e **"O que tem perto"** (cafés,
+  restaurantes, bares e shoppings do OpenStreetMap).
+
+## [0.14.0] — 2026-12-02
+### Virada: de "meu trajeto" para localizador A→B
+- **Roteador de verdade** pra Curitiba inteira: escolhe origem e destino (endereço, terminal,
+  ponto, GPS ou no mapa) e o app lista as rotas, priorizando **ônibus na porta em vez de
+  caminhada longa** (dá pra trocar pra "mais rápido" ou "menos baldeações").
+- **Tempos da própria tabela da URBS**: os pontos de regulação do GTFS dão o tempo entre
+  terminais/estações por hora do dia; o resto é estimado (marcado com ~).
+- Cartões no estilo Moovit (duração, chegada, linhas, caminhada, "saia em X min", espera no
+  terminal, 1 passagem x nova passagem) e **"pega a que vier"** (ex.: 213 / 212 / 214).
+- Detalhe da rota com mapa (traçado real das linhas) e passo a passo com as paradas.
+- Aba **Linhas** nova: traçado, saídas do dia e paradas com horário de cada linha.
+- Visual novo (ícones, cores por categoria de linha, modo escuro automático).
+### Removido
+- Trajeto fixo antigo (`trajeto.json`, `mapa.json`, `linhas.json` e seus extratores).
+  `linhas.html` agora redireciona pra aba Linhas.
+
+## [0.13.2] — 2026-11-30
+### Corrigido
+- O mapa procurava o elemento `#mapaStatus`, removido no layout v0.12. O erro interrompia o
+  carregamento antes de pedir a localização, então o **trecho a pé** nunca aparecia.
+### Adicionado
+- `CLAUDE.md` (contexto do projeto pra qualquer sessão continuar) e `docs/pedido-acesso-dados.md`.
+
+## [0.13.1] / [0.13.0] / [0.12.0] / [0.11.x] — 2026-11
+- Layout estilo Maps (mapa em tela cheia + trajeto deslizante), busca de endereço restrita a
+  Curitiba, gate casa/trabalho, parser da "fita" (`extrair_tabela.py`), correção dos modais.
+  Detalhes no modal "O que mudou?" do app.
+
 ## [0.10.0] — 2026-10-30
 ### Adicionado
 - **Setas de sentido (verde)** sobre o trecho usado de cada linha, mostrando pra onde a viagem segue.
