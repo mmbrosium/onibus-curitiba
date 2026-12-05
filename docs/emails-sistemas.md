@@ -1,151 +1,169 @@
-# E-mails para os sistemas de transporte
+# Pedido de dados aos sistemas de transporte — passo a passo
 
-Modelos prontos pra copiar e colar. Troque o que está entre `[colchetes]`.
+Objetivo: conseguir **horários, itinerários, pontos** e, principalmente, a **posição dos
+ônibus em tempo real (GPS da frota)** de cada sistema, pra mostrar os ônibus chegando no app,
+como o Google Maps e o Moovit fazem.
 
-> ⚠️ **Confira os endereços antes de mandar.** Foram achados em páginas oficiais e notícias,
-> mas alguns são antigos (a data está na tabela). Se um e-mail voltar, use o canal
-> alternativo da mesma linha.
-
-## Para quem mandar
-
-| Quem | O que cuida | E-mail | Alternativa | Confiança |
-|---|---|---|---|---|
-| **AMEP** (Agência de Assuntos Metropolitanos do PR, antiga Comec) | Linhas **metropolitanas** de toda a RMC (inclui Araucária, SJP, Colombo, Pinhais, Campo Largo, Fazenda Rio Grande…) e a integração com Curitiba | `transportes.ouvidoria@amep.pr.gov.br` (cópia: `ouvidoria@amep.pr.gov.br`) | Formulário em amep.pr.gov.br/ouvidoria · (41) 3320-6900 · WhatsApp (41) 98448-5642 | média (vários sites citam) |
-| **Metrocard** (Associação Metrocard) | O **cartão** e a bilhetagem das linhas metropolitanas | `sac@cartaometrocard.com.br` | Chat/WhatsApp no cartaometrocard.com.br · (41) 3093-3232 | baixa (notícia de ~6 anos) |
-| **Araucária – CMTC** (Companhia Municipal de Transporte Coletivo) | Linhas **municipais** de Araucária (sistema Triar) | `novotriar@cmtc-araucaria.net` | Ouvidoria/e-SIC da Prefeitura de Araucária · (41) 3074-2929 | baixa (de 2014) |
-| **São José dos Pinhais – Semutt** (Sec. de Urbanismo, Transportes e Trânsito) | Linhas **municipais** de SJP | `semutt@sjp.pr.gov.br` | `transporte.transito@sjp.pr.gov.br` · (41) 3381-6681 | boa (notícias de 2026) |
-| **URBS** (Curitiba) | Linhas de Curitiba e WebService (tempo real) | `ouvidoriaurbs@urbs.curitiba.pr.gov.br` (oficial, está no próprio GTFS) e `dadosabertos@sit.curitiba.pr.gov.br` | Pedido pela LAI no portal da Prefeitura de Curitiba | boa |
-
-**Dica:** pra órgão público (AMEP, prefeituras, URBS), além do e-mail, abra um **pedido pela
-Lei de Acesso à Informação (LAI)** no e-SIC de cada um, com o mesmo texto. E-mail pode ficar
-sem resposta; a LAI tem prazo legal (20 dias + 10). A Metrocard é associação privada (não
-cabe LAI direto), por isso o pedido de dados vai pela AMEP, que é quem fiscaliza.
-
-**Cidades com sistema municipal próprio** que ainda faltam (mesmo modelo do e-mail 3/4,
-mandando pela ouvidoria ou e-SIC da prefeitura): Campo Largo, Colombo, Fazenda Rio Grande,
-Pinhais, Almirante Tamandaré. As linhas *metropolitanas* dessas cidades já estão no pedido
-pra AMEP.
+O termo técnico que o pessoal de TI dos órgãos reconhece:
+- **GTFS**: horários, linhas, pontos e itinerários (o "papel").
+- **GTFS-Realtime**: posição dos veículos e previsão de chegada em tempo real. É o padrão
+  que Google Maps e Moovit usam.
 
 ---
 
-## 1. AMEP — linhas metropolitanas
+## Passo 0 — Preparar (uma vez só)
 
-**Para:** transportes.ouvidoria@amep.pr.gov.br · **Cc:** ouvidoria@amep.pr.gov.br
-**Assunto:** Pedido de dados abertos do transporte metropolitano (GTFS) para app gratuito
+1. **Escolha o e-mail de envio** (o outro endereço que você vai usar) e use **sempre o
+   mesmo** pra todos, pra concentrar as respostas.
+2. **Troque nos textos** o que está entre `[colchetes]`: `[seu nome]`, `[cidade/bairro]`,
+   `[telefone/WhatsApp]`, `[seu e-mail]`. CPF só no e-mail da URBS (eles pedem pra emitir a
+   credencial) e no cadastro da LAI.
+3. **Deixe o app no ar antes de mandar.** Os e-mails citam
+   `https://mmbrosium.github.io/onibus-curitiba/` — ele só funciona depois que a versão nova
+   for publicada na `main`. Se mandar antes, apague essa linha e deixe só o link do código.
+4. **Crie a conta na LAI** (Lei de Acesso à Informação) em dois lugares:
+   - **Prefeitura de Curitiba** (pra URBS): portal da transparência da Prefeitura →
+     "Acesso à Informação" / "e-SIC".
+   - **Governo do Paraná** (pra AMEP): portal da transparência do Estado →
+     "Acesso à Informação" / "Pedido de informação".
+   - Araucária e São José dos Pinhais: cada prefeitura tem o seu e-SIC no portal da
+     transparência (só use se o e-mail não tiver resposta em ~10 dias).
+
+   Por que a LAI: e-mail pode ficar sem resposta; a LAI **obriga** resposta em
+   **20 dias** (+10 com justificativa) e gera **número de protocolo**.
+
+---
+
+## Passo 1 — Mandar os e-mails (ordem sugerida)
+
+| # | Quem | Para | Cc | Confiança no endereço |
+|---|---|---|---|---|
+| 1 | **URBS** (Curitiba) | `dadosabertos@sit.curitiba.pr.gov.br` | `ouvidoriaurbs@urbs.curitiba.pr.gov.br` | boa |
+| 2 | **AMEP** (linhas metropolitanas da RMC) | `transportes.ouvidoria@amep.pr.gov.br` | `ouvidoria@amep.pr.gov.br` | média |
+| 3 | **São José dos Pinhais** – Semutt | `semutt@sjp.pr.gov.br` | `transporte.transito@sjp.pr.gov.br` | boa |
+| 4 | **Araucária** – CMTC (Triar) | `novotriar@cmtc-araucaria.net` | — | baixa (de 2014) |
+| 5 | **Metrocard** (cartão metropolitano) | `sac@cartaometrocard.com.br` | — | baixa (antigo) |
+
+Se algum **voltar** (endereço inexistente), use a alternativa:
+- AMEP: formulário em amep.pr.gov.br/ouvidoria · (41) 3320-6900 · WhatsApp (41) 98448-5642
+- Metrocard: chat/WhatsApp no cartaometrocard.com.br · (41) 3093-3232
+- Araucária: ouvidoria/e-SIC da Prefeitura de Araucária · (41) 3074-2929
+- SJP: (41) 3381-6681
+
+Os textos estão logo abaixo (E-mail 1 a 5). Copie o **Assunto** e o **corpo** de cada um.
+
+## Passo 2 — Abrir a LAI no mesmo dia (URBS e AMEP)
+
+Copie o **Texto da LAI** (no fim deste arquivo) no e-SIC:
+- Prefeitura de Curitiba → órgão **URBS**.
+- Governo do Paraná → órgão **AMEP**.
+
+A Metrocard é associação privada (não cabe LAI); quem responde por ela é a AMEP, por isso o
+pedido da AMEP já inclui o Metrocard.
+
+## Passo 3 — Anotar e cobrar
+
+1. Preencha a tabela de acompanhamento (fim do arquivo) com data, canal e protocolo.
+2. **Sem resposta em 10 dias** no e-mail → reenviar o mesmo e-mail com "Reiterando o pedido
+   enviado em [data]" na primeira linha, e abrir a LAI na prefeitura (Araucária/SJP).
+3. **LAI sem resposta em 20 dias** → o próprio e-SIC tem o botão de **recurso**; use.
+4. **Chegou resposta com dados** (planilha, PDF, link, GTFS, credencial) → me manda que eu
+   converto pro app. **Credencial/senha nunca vai pro repositório** — me diga que chegou e a
+   gente guarda como *secret*.
+
+---
+
+## E-mail 1 — URBS (Curitiba)
+
+**Para:** dadosabertos@sit.curitiba.pr.gov.br
+**Cc:** ouvidoriaurbs@urbs.curitiba.pr.gov.br
+**Assunto:** Solicitação de acesso a dados de tempo real (GTFS-Realtime / WebService) para app gratuito
+
+> Olá, tudo bem?
+>
+> Meu nome é [seu nome] e moro em [cidade/bairro]. Estou desenvolvendo, por conta própria e
+> **sem fins lucrativos**, um aplicativo gratuito de rotas de ônibus em Curitiba. Ele já usa
+> o GTFS publicado pela URBS e calcula a melhor rota entre dois pontos, com o mínimo de
+> caminhada e menos espera nas integrações entre terminais. Não tem anúncio, não pede
+> cadastro e o código é aberto:
+>
+> - Código-fonte: https://github.com/mmbrosium/onibus-curitiba
+> - App: https://mmbrosium.github.io/onibus-curitiba/
+>
+> Para mostrar os ônibus **chegando em tempo real**, como fazem Google Maps e Moovit,
+> gostaria de solicitar:
+>
+> 1. **Acesso aos dados de posição da frota em tempo real**, de preferência no padrão
+>    **GTFS-Realtime** (VehiclePositions / TripUpdates), se a URBS já gera esse feed;
+> 2. Se não houver GTFS-Realtime, uma **credencial de acesso ao WebService do Transporte
+>    Coletivo de Curitiba** ("WEB-SERVICE – TRANSPORTE COLETIVO DE CURITIBA"), para os métodos
+>    de linhas, pontos, tabela horária (getTabelaLinha) e **posição dos veículos**;
+> 3. A confirmação de que o **GTFS estático** continua sendo atualizado, e o endereço oficial
+>    para baixá-lo.
+>
+> Comprometo-me a respeitar os termos de uso e os limites de requisição, a citar a URBS como
+> fonte e a não repassar a credencial a terceiros.
+>
+> Se este não for o setor certo, agradeço se puderem encaminhar ou indicar o responsável.
+>
+> Muito obrigado pela atenção!
+>
+> [seu nome] · CPF [___]
+> [telefone/WhatsApp] · [seu e-mail]
+
+---
+
+## E-mail 2 — AMEP (linhas metropolitanas)
+
+**Para:** transportes.ouvidoria@amep.pr.gov.br
+**Cc:** ouvidoria@amep.pr.gov.br
+**Assunto:** Pedido de dados abertos do transporte metropolitano (GTFS e GTFS-Realtime) para app gratuito
 
 > Olá, tudo bem?
 >
 > Meu nome é [seu nome] e moro em [cidade/bairro]. Estou desenvolvendo, por conta própria e
 > **sem fins lucrativos**, um aplicativo gratuito que calcula a melhor rota de ônibus entre
-> dois pontos na Grande Curitiba. A ideia é ajudar o passageiro a perder menos tempo,
-> principalmente nas baldeações entre terminais: em vez de chegar e esperar, ele já sabe qual
-> combinação de linhas chega antes. O app não tem anúncio, não pede cadastro e o código é
-> aberto:
+> dois pontos na Grande Curitiba, ajudando o passageiro a perder menos tempo nas baldeações
+> entre terminais. Não tem anúncio, não pede cadastro e o código é aberto:
 >
 > - Código-fonte: https://github.com/mmbrosium/onibus-curitiba
 > - App: https://mmbrosium.github.io/onibus-curitiba/
 >
-> Hoje ele já funciona com as linhas da URBS, usando a tabela horária oficial publicada em
-> formato aberto (GTFS). Gostaria muito de incluir as **linhas metropolitanas**, que fazem falta
-> pra quem mora ou trabalha na região metropolitana.
+> Hoje ele funciona com as linhas da URBS (GTFS oficial). Gostaria muito de incluir as
+> **linhas metropolitanas**, que fazem falta pra quem mora ou trabalha na região. Por isso,
+> peço que a AMEP disponibilize, no formato que for mais fácil:
 >
-> Por isso, gostaria de saber se a AMEP pode disponibilizar, no formato que for mais fácil:
+> 1. **GTFS** do transporte metropolitano (ou, se não houver, linhas, pontos de parada com
+>    coordenadas, itinerários e quadros de horários — planilha ou CSV já ajuda muito);
+> 2. **Integração**: em quais terminais cada linha integra e quais aceitam o cartão
+>    **Metrocard** e o cartão URBS, com as tarifas;
+> 3. **Posição da frota em tempo real**, de preferência em **GTFS-Realtime**, ou a forma de
+>    acesso aos dados de GPS dos ônibus metropolitanos (ou, ao menos, o histórico, pra
+>    estimar o tempo real de viagem em cada horário).
 >
-> 1. **GTFS** do transporte metropolitano (ou, se não houver, as bases de linhas, pontos de
->    parada com coordenadas, itinerários e quadros de horários — planilha ou CSV já ajuda
->    muito);
-> 2. Informações de **integração** (em quais terminais cada linha integra e quais aceitam o
->    cartão Metrocard e o cartão URBS);
-> 3. Se existir, dados de **posição da frota (GPS)**, em tempo real ou o histórico, pra
->    estimar o tempo de viagem real em cada horário.
->
-> Os dados serão usados só para mostrar horários e rotas ao passageiro, sempre citando a AMEP
-> como fonte. Se houver termo de uso, sigo sem problema.
->
-> Se este não for o setor certo, agradeço se puderem encaminhar ou me indicar o contato
-> responsável.
+> Os dados serão usados só para informar o passageiro, sempre citando a AMEP como fonte. Se
+> houver termo de uso, sigo sem problema. Se este não for o setor certo, agradeço se puderem
+> encaminhar ou indicar o responsável.
 >
 > Muito obrigado pela atenção!
 >
 > [seu nome]
-> [telefone/WhatsApp] · [e-mail]
+> [telefone/WhatsApp] · [seu e-mail]
 
 ---
 
-## 2. Metrocard — cartão metropolitano
+## E-mail 3 — São José dos Pinhais (Semutt)
 
-**Para:** sac@cartaometrocard.com.br
-**Assunto:** Informações sobre linhas e integração do Metrocard para app gratuito
-
-> Olá, tudo bem?
->
-> Meu nome é [seu nome]. Estou desenvolvendo um aplicativo gratuito e **sem fins
-> lucrativos** que mostra as melhores rotas de ônibus na Grande Curitiba
-> (https://mmbrosium.github.io/onibus-curitiba/, código aberto em
-> https://github.com/mmbrosium/onibus-curitiba). Ele não tem anúncio nem cadastro.
->
-> Quero que o app mostre ao passageiro **quando dá pra usar o Metrocard** e **onde a
-> integração é gratuita**, pra ele não pagar passagem a mais sem saber. Por isso, gostaria de
-> saber se vocês podem me enviar ou indicar onde encontrar:
->
-> 1. A lista de **linhas que aceitam o Metrocard**;
-> 2. As **regras de integração** (terminais integrados, integração temporal, se houver, e
->    tarifas);
-> 3. Se a Metrocard tiver dados de **localização dos ônibus** (GPS) que possam ser
->    compartilhados, ou se isso fica com a AMEP.
->
-> As informações serão usadas só pra orientar o passageiro, sempre citando a Metrocard como
-> fonte. Se este não for o canal certo, agradeço se puderem encaminhar.
->
-> Obrigado!
->
-> [seu nome]
-> [telefone/WhatsApp] · [e-mail]
-
----
-
-## 3. Araucária — CMTC (Triar)
-
-**Para:** novotriar@cmtc-araucaria.net *(se voltar: ouvidoria/e-SIC da Prefeitura de Araucária)*
-**Assunto:** Pedido de horários e itinerários do Triar para app gratuito
+**Para:** semutt@sjp.pr.gov.br
+**Cc:** transporte.transito@sjp.pr.gov.br
+**Assunto:** Pedido de dados do transporte coletivo municipal (GTFS e GPS da frota) para app gratuito
 
 > Olá, tudo bem?
 >
 > Meu nome é [seu nome]. Estou desenvolvendo um aplicativo gratuito e **sem fins
 > lucrativos** que calcula a melhor rota de ônibus entre dois pontos na Grande Curitiba,
-> pensado pra quem depende do transporte coletivo e quer perder menos tempo nas baldeações.
-> Ele não tem anúncio nem cadastro, e o código é aberto:
-> https://github.com/mmbrosium/onibus-curitiba (app: https://mmbrosium.github.io/onibus-curitiba/).
->
-> Gostaria de incluir as **linhas municipais de Araucária (Triar)**. Vocês poderiam
-> disponibilizar, no formato que for mais prático (GTFS, planilha, CSV ou mesmo PDF):
->
-> 1. **Linhas** e seus **itinerários**;
-> 2. **Pontos de parada** (de preferência com localização);
-> 3. **Quadros de horários** (dia útil, sábado, domingo e feriado);
-> 4. Se existir, a **posição dos ônibus (GPS)**, em tempo real ou histórico.
->
-> Os dados serão usados só pra informar o passageiro, sempre citando a CMTC/Prefeitura de
-> Araucária como fonte. Se não for o setor certo, agradeço se puderem encaminhar.
->
-> Muito obrigado!
->
-> [seu nome]
-> [telefone/WhatsApp] · [e-mail]
-
----
-
-## 4. São José dos Pinhais — Semutt
-
-**Para:** semutt@sjp.pr.gov.br · **Cc:** transporte.transito@sjp.pr.gov.br
-**Assunto:** Pedido de dados do transporte coletivo municipal para app gratuito
-
-> Olá, tudo bem?
->
-> Meu nome é [seu nome]. Estou desenvolvendo um aplicativo gratuito e **sem fins
-> lucrativos** que calcula a melhor rota de ônibus entre dois pontos na Grande Curitiba. O
-> objetivo é ajudar o passageiro a perder menos tempo, principalmente esperando nos terminais.
-> Ele não tem anúncio nem cadastro, e o código é aberto:
+> pensado pra quem depende do transporte coletivo e quer perder menos tempo esperando nos
+> terminais. Não tem anúncio nem cadastro, e o código é aberto:
 > https://github.com/mmbrosium/onibus-curitiba (app: https://mmbrosium.github.io/onibus-curitiba/).
 >
 > Gostaria de incluir as **linhas municipais de São José dos Pinhais**. A Semutt poderia
@@ -155,7 +173,8 @@ pra AMEP.
 > 2. **Pontos de parada**, com localização se possível;
 > 3. **Quadros de horários** (dia útil, sábado, domingo e feriado), incluindo o Terminal
 >    Central e o Terminal Afonso Pena;
-> 4. Se houver, dados de **posição da frota (GPS)**.
+> 4. **Posição dos ônibus em tempo real** (GPS da frota), de preferência em
+>    **GTFS-Realtime**, ou o contato da empresa operadora que tem esses dados.
 >
 > Os dados serão usados só pra informar o passageiro, sempre citando a Prefeitura de São José
 > dos Pinhais como fonte. Se não for o setor certo, agradeço se puderem encaminhar.
@@ -163,46 +182,111 @@ pra AMEP.
 > Muito obrigado!
 >
 > [seu nome]
-> [telefone/WhatsApp] · [e-mail]
+> [telefone/WhatsApp] · [seu e-mail]
 
 ---
 
-## 5. URBS — tempo real de Curitiba
+## E-mail 4 — Araucária (CMTC / Triar)
 
-**Para:** dadosabertos@sit.curitiba.pr.gov.br · **Cc:** ouvidoriaurbs@urbs.curitiba.pr.gov.br
-**Assunto:** Solicitação de credencial de acesso ao WebService do Transporte Coletivo
+**Para:** novotriar@cmtc-araucaria.net *(se voltar: ouvidoria/e-SIC da Prefeitura de Araucária)*
+**Assunto:** Pedido de horários, itinerários e GPS da frota do Triar para app gratuito
 
 > Olá, tudo bem?
 >
 > Meu nome é [seu nome]. Estou desenvolvendo um aplicativo gratuito e **sem fins
-> lucrativos** de rotas de ônibus em Curitiba, que já usa os dados abertos da URBS (GTFS) e
-> ajuda o passageiro a perder menos tempo nas integrações entre terminais. Código aberto:
-> https://github.com/mmbrosium/onibus-curitiba · app: https://mmbrosium.github.io/onibus-curitiba/
+> lucrativos** que calcula a melhor rota de ônibus entre dois pontos na Grande Curitiba,
+> pensado pra quem depende do transporte coletivo e quer perder menos tempo nas baldeações.
+> Não tem anúncio nem cadastro, e o código é aberto:
+> https://github.com/mmbrosium/onibus-curitiba (app: https://mmbrosium.github.io/onibus-curitiba/).
 >
-> Gostaria de solicitar uma **credencial de acesso ao WebService do Transporte Coletivo de
-> Curitiba**, conforme a documentação "WEB-SERVICE – TRANSPORTE COLETIVO DE CURITIBA", para
-> usar os métodos de linhas, pontos, tabela horária (getTabelaLinha) e **posição dos
-> veículos**. Com o tempo real, o app pode avisar o passageiro de atrasos e indicar a melhor
-> baldeação de verdade, e não só pela tabela.
+> Gostaria de incluir as **linhas municipais de Araucária (Triar)**. Vocês poderiam
+> disponibilizar, no formato que for mais prático (GTFS, planilha, CSV ou mesmo PDF):
 >
-> Respeitarei os termos de uso e os limites de requisição, citarei a URBS como fonte e não
-> repassarei a credencial a terceiros.
+> 1. **Linhas** e seus **itinerários**;
+> 2. **Pontos de parada** (de preferência com localização);
+> 3. **Quadros de horários** (dia útil, sábado, domingo e feriado);
+> 4. **Posição dos ônibus em tempo real** (GPS da frota), de preferência em
+>    **GTFS-Realtime**, ou o contato de quem tem esses dados.
 >
-> [seu nome] · CPF [___] · [telefone] · [e-mail]
+> Os dados serão usados só pra informar o passageiro, sempre citando a CMTC/Prefeitura de
+> Araucária como fonte. Se não for o setor certo, agradeço se puderem encaminhar.
 >
 > Muito obrigado!
+>
+> [seu nome]
+> [telefone/WhatsApp] · [seu e-mail]
 
 ---
 
-## Depois de mandar
-- Anote a data e o número de protocolo (se a LAI gerar um) na tabela abaixo.
-- Quando chegar resposta com dados, me mande o arquivo/link que eu converto pro app
-  (planilha e PDF também servem; vira GTFS no conversor).
+## E-mail 5 — Metrocard (cartão metropolitano)
 
-| Quem | Enviado em | Canal | Protocolo | Resposta |
-|---|---|---|---|---|
-| AMEP | | | | |
-| Metrocard | | | | |
-| Araucária (CMTC) | | | | |
-| São José dos Pinhais (Semutt) | | | | |
-| URBS | | | | |
+**Para:** sac@cartaometrocard.com.br
+**Assunto:** Linhas, integração e GPS da frota do Metrocard para app gratuito
+
+> Olá, tudo bem?
+>
+> Meu nome é [seu nome]. Estou desenvolvendo um aplicativo gratuito e **sem fins
+> lucrativos** que mostra as melhores rotas de ônibus na Grande Curitiba
+> (https://mmbrosium.github.io/onibus-curitiba/, código aberto em
+> https://github.com/mmbrosium/onibus-curitiba). Ele não tem anúncio nem cadastro.
+>
+> Quero que o app mostre ao passageiro **quando dá pra usar o Metrocard** e **onde a
+> integração é gratuita**, pra ele não pagar passagem a mais sem saber, e que mostre os
+> ônibus metropolitanos **chegando em tempo real**. Por isso, gostaria de saber se vocês
+> podem me enviar ou indicar onde encontrar:
+>
+> 1. A lista de **linhas que aceitam o Metrocard**;
+> 2. As **regras de integração** (terminais integrados, integração temporal, se houver, e
+>    tarifas);
+> 3. Os dados de **localização dos ônibus em tempo real** (GPS da frota), de preferência em
+>    **GTFS-Realtime** — ou, se isso fica com a AMEP ou com as empresas operadoras, o
+>    contato certo.
+>
+> As informações serão usadas só pra orientar o passageiro, sempre citando a Metrocard como
+> fonte. Se este não for o canal certo, agradeço se puderem encaminhar.
+>
+> Obrigado!
+>
+> [seu nome]
+> [telefone/WhatsApp] · [seu e-mail]
+
+---
+
+## Texto da LAI (URBS e AMEP — mesmo texto, troque o órgão)
+
+**Órgão:** [URBS – Urbanização de Curitiba S.A.] *ou* [AMEP – Agência de Assuntos Metropolitanos do Paraná]
+**Resumo/assunto:** Dados do transporte coletivo em formato aberto (GTFS e GTFS-Realtime)
+
+> Com base na Lei nº 12.527/2011 (Lei de Acesso à Informação), solicito:
+>
+> 1. Os dados do transporte coletivo sob responsabilidade deste órgão em **formato aberto**,
+>    preferencialmente **GTFS**: linhas, pontos de parada com coordenadas, itinerários,
+>    quadros de horários e regras de integração e tarifa (incluindo, no caso da AMEP, as
+>    linhas que aceitam o cartão Metrocard);
+> 2. Informação sobre a existência de **feed de posição dos veículos em tempo real**
+>    (preferencialmente **GTFS-Realtime**) ou outro serviço de dados de GPS da frota, e como
+>    um cidadão pode obter acesso a ele (endereço, credencial, termo de uso);
+> 3. Caso não seja possível fornecer o tempo real, o **histórico de posições GPS** da frota
+>    dos últimos 30 dias, em arquivo (CSV ou JSON).
+>
+> Os dados serão usados em um aplicativo gratuito, sem fins lucrativos e de código aberto
+> (https://github.com/mmbrosium/onibus-curitiba), que informa rotas e horários aos
+> passageiros, com citação da fonte.
+>
+> Peço resposta em meio digital, pelo e-mail cadastrado.
+
+---
+
+## Acompanhamento
+
+| Quem | E-mail enviado | LAI aberta | Protocolo | Reiterado | Resposta |
+|---|---|---|---|---|---|
+| URBS | | | | | |
+| AMEP | | | | | |
+| São José dos Pinhais (Semutt) | | — | | | |
+| Araucária (CMTC) | | — | | | |
+| Metrocard | | — (via AMEP) | | | |
+
+**Ainda faltam** (mesmo modelo do E-mail 3, pela ouvidoria/e-SIC da prefeitura), quando der:
+Campo Largo, Colombo, Fazenda Rio Grande, Pinhais, Almirante Tamandaré. As linhas
+*metropolitanas* dessas cidades já estão no pedido da AMEP.
