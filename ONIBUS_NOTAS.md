@@ -55,7 +55,7 @@ genéricos.
 - **v0.16.0** na branch `claude/tender-lamport-wamubp`: PWA (instalar no celular e no PC,
   funciona offline com os horários guardados), ícone, botão "Instalar o app" na folha Sobre,
   `docs/apresentacao.md`, e-mails reescritos em tom de parceria, este arquivo.
-- PR para `main` aberto pra colocar no ar (o GitHub Pages publica a `main`). O criador precisa
+- PR https://github.com/mmbrosium/onibus-curitiba/pull/13 aberto pra colocar no ar (o GitHub Pages publica a `main`). O criador precisa
   **dar merge** no GitHub.
 - Tentei criar um GitHub Actions que baixa o GTFS 2×/semana e faz commit automático dos
   dados na `main`; a criação foi bloqueada pela permissão da sessão. **Pendente de decisão do
