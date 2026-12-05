@@ -9,6 +9,12 @@ O termo técnico que o pessoal de TI dos órgãos reconhece:
 - **GTFS-Realtime**: posição dos veículos e previsão de chegada em tempo real. É o padrão
   que Google Maps e Moovit usam.
 
+**Tom: parceria, não cobrança.** Os e-mails chegam como proposta (o que pedimos + o que
+oferecemos em troca + convite pra mostrar o app). Antes de mandar, leia
+[`apresentacao.md`](apresentacao.md): tem o roteiro da reunião e as respostas pras
+perguntas e objeções mais prováveis ("vão lucrar?", "e se mostrar horário errado?", "o GPS é
+da operadora"…).
+
 ---
 
 ## Passo 0 — Preparar (uma vez só)
@@ -67,7 +73,10 @@ pedido da AMEP já inclui o Metrocard.
 2. **Sem resposta em 10 dias** no e-mail → reenviar o mesmo e-mail com "Reiterando o pedido
    enviado em [data]" na primeira linha, e abrir a LAI na prefeitura (Araucária/SJP).
 3. **LAI sem resposta em 20 dias** → o próprio e-SIC tem o botão de **recurso**; use.
-4. **Chegou resposta com dados** (planilha, PDF, link, GTFS, credencial) → me manda que eu
+   A LAI é o canal oficial com prazo, não confronto: mantenha o mesmo tom cordial.
+4. **Resposta negativa** → agradeça e pergunte o que faltaria pra virar "sim" (formato,
+   termo, autorização). Veja "Se a resposta for não" em `apresentacao.md`.
+5. **Chegou resposta com dados** (planilha, PDF, link, GTFS, credencial) → me manda que eu
    converto pro app. **Credencial/senha nunca vai pro repositório** — me diga que chegou e a
    gente guarda como *secret*.
 
@@ -101,8 +110,17 @@ pedido da AMEP já inclui o Metrocard.
 > 3. A confirmação de que o **GTFS estático** continua sendo atualizado, e o endereço oficial
 >    para baixá-lo.
 >
-> Comprometo-me a respeitar os termos de uso e os limites de requisição, a citar a URBS como
-> fonte e a não repassar a credencial a terceiros.
+> **Em troca, me comprometo a:** citar a URBS como fonte em todas as telas; não repassar a
+> credencial a terceiros (ela fica num servidor, nunca exposta no app); não vender os dados
+> nem usá-los com publicidade; avisar quando um horário for estimado; respeitar os
+> limites de uso que vocês definirem; e **devolver os erros que eu encontrar nos dados**. Se
+> for melhor para vocês, formalizo num termo de uso simples ou num Acordo de Cooperação
+> Técnica, sem custo para nenhum dos lados.
+>
+> Também gostaria muito de **mostrar o app numa conversa rápida** (uns 20 minutos, online ou
+> presencial), no dia e horário que for melhor. A apresentação do projeto, com objetivos e
+> perguntas frequentes, está aqui:
+> https://github.com/mmbrosium/onibus-curitiba/blob/main/docs/apresentacao.md
 >
 > Se este não for o setor certo, agradeço se puderem encaminhar ou indicar o responsável.
 >
@@ -141,9 +159,18 @@ pedido da AMEP já inclui o Metrocard.
 >    acesso aos dados de GPS dos ônibus metropolitanos (ou, ao menos, o histórico, pra
 >    estimar o tempo real de viagem em cada horário).
 >
-> Os dados serão usados só para informar o passageiro, sempre citando a AMEP como fonte. Se
-> houver termo de uso, sigo sem problema. Se este não for o setor certo, agradeço se puderem
-> encaminhar ou indicar o responsável.
+> **Em troca, me comprometo a:** citar a AMEP como fonte em todas as telas; não vender os
+> dados nem usá-los com publicidade; avisar quando um horário for estimado; respeitar os
+> limites de uso que vocês definirem; e **devolver os erros que eu encontrar nos dados**. Se
+> for melhor para vocês, formalizo num termo de uso simples ou num Acordo de Cooperação
+> Técnica, sem custo para nenhum dos lados.
+>
+> Também gostaria muito de **mostrar o app numa conversa rápida** (uns 20 minutos, online ou
+> presencial), no dia e horário que for melhor. A apresentação do projeto, com objetivos e
+> perguntas frequentes, está aqui:
+> https://github.com/mmbrosium/onibus-curitiba/blob/main/docs/apresentacao.md
+>
+> Se este não for o setor certo, agradeço se puderem encaminhar ou indicar o responsável.
 >
 > Muito obrigado pela atenção!
 >
@@ -176,8 +203,18 @@ pedido da AMEP já inclui o Metrocard.
 > 4. **Posição dos ônibus em tempo real** (GPS da frota), de preferência em
 >    **GTFS-Realtime**, ou o contato da empresa operadora que tem esses dados.
 >
-> Os dados serão usados só pra informar o passageiro, sempre citando a Prefeitura de São José
-> dos Pinhais como fonte. Se não for o setor certo, agradeço se puderem encaminhar.
+> **Em troca, me comprometo a:** citar a Prefeitura de São José dos Pinhais como fonte em todas as telas; não vender os
+> dados nem usá-los com publicidade; avisar quando um horário for estimado; respeitar os
+> limites de uso que vocês definirem; e **devolver os erros que eu encontrar nos dados**. Se
+> for melhor para vocês, formalizo num termo de uso simples ou num Acordo de Cooperação
+> Técnica, sem custo para nenhum dos lados.
+>
+> Também gostaria muito de **mostrar o app numa conversa rápida** (uns 20 minutos, online ou
+> presencial), no dia e horário que for melhor. A apresentação do projeto, com objetivos e
+> perguntas frequentes, está aqui:
+> https://github.com/mmbrosium/onibus-curitiba/blob/main/docs/apresentacao.md
+>
+> Se este não for o setor certo, agradeço se puderem encaminhar ou indicar o responsável.
 >
 > Muito obrigado!
 >
@@ -208,8 +245,18 @@ pedido da AMEP já inclui o Metrocard.
 > 4. **Posição dos ônibus em tempo real** (GPS da frota), de preferência em
 >    **GTFS-Realtime**, ou o contato de quem tem esses dados.
 >
-> Os dados serão usados só pra informar o passageiro, sempre citando a CMTC/Prefeitura de
-> Araucária como fonte. Se não for o setor certo, agradeço se puderem encaminhar.
+> **Em troca, me comprometo a:** citar a CMTC/Prefeitura de Araucária como fonte em todas as telas; não vender os
+> dados nem usá-los com publicidade; avisar quando um horário for estimado; respeitar os
+> limites de uso que vocês definirem; e **devolver os erros que eu encontrar nos dados**. Se
+> for melhor para vocês, formalizo num termo de uso simples ou num Acordo de Cooperação
+> Técnica, sem custo para nenhum dos lados.
+>
+> Também gostaria muito de **mostrar o app numa conversa rápida** (uns 20 minutos, online ou
+> presencial), no dia e horário que for melhor. A apresentação do projeto, com objetivos e
+> perguntas frequentes, está aqui:
+> https://github.com/mmbrosium/onibus-curitiba/blob/main/docs/apresentacao.md
+>
+> Se este não for o setor certo, agradeço se puderem encaminhar ou indicar o responsável.
 >
 > Muito obrigado!
 >
@@ -242,8 +289,18 @@ pedido da AMEP já inclui o Metrocard.
 >    **GTFS-Realtime** — ou, se isso fica com a AMEP ou com as empresas operadoras, o
 >    contato certo.
 >
-> As informações serão usadas só pra orientar o passageiro, sempre citando a Metrocard como
-> fonte. Se este não for o canal certo, agradeço se puderem encaminhar.
+> **Em troca, me comprometo a:** citar a Metrocard como fonte em todas as telas; não vender os
+> dados nem usá-los com publicidade; avisar quando um horário for estimado; respeitar os
+> limites de uso que vocês definirem; e **devolver os erros que eu encontrar nos dados**. Se
+> for melhor para vocês, formalizo num termo de uso simples ou num Acordo de Cooperação
+> Técnica, sem custo para nenhum dos lados.
+>
+> Também gostaria muito de **mostrar o app numa conversa rápida** (uns 20 minutos, online ou
+> presencial), no dia e horário que for melhor. A apresentação do projeto, com objetivos e
+> perguntas frequentes, está aqui:
+> https://github.com/mmbrosium/onibus-curitiba/blob/main/docs/apresentacao.md
+>
+> Se este não for o setor certo, agradeço se puderem encaminhar ou indicar o responsável.
 >
 > Obrigado!
 >

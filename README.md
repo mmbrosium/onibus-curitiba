@@ -32,6 +32,11 @@ cada linha (terminais e algumas estações) — a mesma informação da tabela "
 terminal". Entre esses pontos, o tempo é estimado pela distância e pela velocidade medida
 na própria tabela. Por isso alguns horários aparecem com **~**.
 
+## Instalar no celular ou no PC
+Abra https://mmbrosium.github.io/onibus-curitiba/ e use "Instalar app" (Android/Chrome/Edge)
+ou, no iPhone, Safari → Compartilhar → "Adicionar à Tela de Início". Depois de aberto uma vez,
+funciona sem internet com os horários guardados.
+
 ## ⚠️ Como abrir
 
 Como o app **busca** os arquivos de dados, ele precisa ser servido por HTTP —

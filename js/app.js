@@ -795,6 +795,31 @@ $("#opcoesPerfil").onclick = e => {
 
 if (location.hash === "#linhas") $("#abas button[data-v=linhas]").click();
 if (location.hash === "#encontro") $("#abas button[data-v=encontro]").click();
+// instalar como app (PWA) — celular e PC
+let pedidoInstalar = null;
+const jaInstalado = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function pintaInstalar() {
+  const t = $("#instalaTexto"), b = $("#btnInstalar");
+  if (jaInstalado()) { t.textContent = "Você já está usando a versão instalada. 👍"; b.hidden = true; return; }
+  if (pedidoInstalar) { b.hidden = false; return; }
+  b.hidden = true;
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent))
+    t.innerHTML = "No iPhone: abra no <b>Safari</b>, toque em <b>Compartilhar</b> (quadrado com seta) e depois em <b>Adicionar à Tela de Início</b>.";
+  else
+    t.innerHTML = "No Android: menu <b>⋮</b> do navegador → <b>Instalar app</b> (ou Adicionar à tela inicial). No PC (Chrome/Edge): ícone de instalar na barra de endereço.";
+}
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); pedidoInstalar = e; pintaInstalar(); });
+window.addEventListener("appinstalled", () => { pedidoInstalar = null; pintaInstalar(); });
+$("#btnInstalar").onclick = async () => {
+  if (!pedidoInstalar) return;
+  pedidoInstalar.prompt();
+  await pedidoInstalar.userChoice.catch(() => null);
+  pedidoInstalar = null; pintaInstalar();
+};
+pintaInstalar();
+if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+
 renderEnc(false);
 pintaCampos();
 mostraInicio();

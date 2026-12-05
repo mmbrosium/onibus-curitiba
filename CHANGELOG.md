@@ -2,6 +2,20 @@
 
 Formato baseado em "Keep a Changelog".
 
+## [0.16.0] — 2026-12-05
+### Adicionado
+- **Instalar como app (PWA)** no celular (Android e iPhone) e no PC: ícone na tela inicial,
+  abre em tela cheia e **funciona sem internet** com os horários guardados. Botão
+  "Instalar o app" (ou instruções) na folha Sobre.
+- Ícone do app.
+- `docs/apresentacao.md`: apresentação do projeto para órgãos de transporte e parceiros, com
+  contrapartidas, roteiro de reunião e respostas às objeções mais prováveis.
+- `ONIBUS_NOTAS.md`: anotações para continuar o trabalho entre sessões (decisões, onde
+  paramos, fila de pedidos).
+### Mudado
+- E-mails aos sistemas (`docs/emails-sistemas.md`) em passo a passo, pedindo GTFS-Realtime,
+  com texto da LAI e em tom de parceria (contrapartidas + convite para reunião).
+
 ## [0.15.0] — 2026-12-04
 ### Adicionado
 - **Aba Encontro (ponto de encontro):** cada amigo coloca de onde sai (2 a 6 pessoas) e o app

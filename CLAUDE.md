@@ -4,6 +4,10 @@ Este arquivo existe pra que **qualquer sessão** (do Claude ou de outra pessoa) 
 projeto do ponto onde parou. Mantenha a seção "Estado atual" e "Próximos passos" em dia
 a cada versão.
 
+> **Leia também [`ONIBUS_NOTAS.md`](ONIBUS_NOTAS.md)** — decisões combinadas com o criador,
+> "onde paramos" e a fila de pedidos. **Atualize esse arquivo ao fim de cada bloco de
+> trabalho** (é o que mantém o contexto quando a conversa é compactada ou trocada de chat).
+
 ## Visão
 App de transporte público que acha **a melhor rota de A até B** e, principalmente,
 **otimiza o tempo entre terminais** (em vez de ficar esperando no terminal, saber qual
@@ -31,7 +35,7 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
 - Troncais/ligeirinhos andam em **canaleta** (pouco afetados por trânsito); alimentadoras e
   convencionais sofrem mais. O fator trânsito deve pesar por tipo de linha.
 
-## Estado atual (v0.15.0)
+## Estado atual (v0.16.0)
 - **Roteador A→B funcionando** (modo Somente Papel), estilo Moovit, sem anúncio/Uber/"baixe o app".
   - `extrator/extrair_rede.py` lê o GTFS e gera `dados/rede.json` (paradas, estações, linhas,
     padrões de percurso + modelo de tempo), `dados/horarios_<servico>.json` e
@@ -56,6 +60,12 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
   usa a Overpass API (OpenStreetMap). Pessoas salvas em `oc_encontro`.
 - **Categorias das linhas** são deduzidas (o GTFS não traz). Expresso é lista fixa;
   `CATEGORIA_MANUAL` no extrator corrige erros.
+- **PWA** (v0.16): `manifest.webmanifest`, `sw.js` (cache `oc-<versão>`; casca do app
+  "guardado primeiro" e `dados/` "rede primeiro" com 4 s de limite) e `icones/`. Instala no
+  celular e no PC e funciona offline. **Troque `VERSAO` no `sw.js` a cada versão.** Botão
+  "Instalar o app" na folha Sobre (`beforeinstallprompt`; instruções para iPhone).
+- Material para os órgãos: `docs/apresentacao.md` (pitch, contrapartidas, roteiro de reunião,
+  perguntas/objeções) e `docs/emails-sistemas.md` (passo a passo, e-mails, texto da LAI).
 - Teste do roteador sem navegador: `node testes/roteador.js`.
 
 ## Próximos passos
@@ -65,13 +75,15 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
    Pedidos de dados enviados/a enviar: `docs/emails-sistemas.md` (tabela de acompanhamento no fim).
 4. Histórico de GPS (dados abertos) → tempos reais por horário.
 5. Tempo real quando a credencial da URBS chegar (`docs/pedido-acesso-dados.md`).
-6. PWA (instalar na tela inicial, funcionar offline com os dados em cache).
+6. Atualização automática do GTFS (GitHub Actions) — aguardando ok do criador.
 7. Encontro: opção "chegar até às X" (hoje é "saindo às"), e escolher categoria do lugar
    (bar, shopping…) antes de calcular.
 
 ## Convenções
 - Textos do app e commits em **português**.
-- Versão aparece em `index.html` (folha "Sobre", `#versao`) e no `CHANGELOG.md`.
+- Versão aparece em `index.html` (folha "Sobre", `#versao`), no `sw.js` (`VERSAO`) e no
+  `CHANGELOG.md`.
+- Site no GitHub Pages (publica a `main`). Login/servidor só no futuro (LGPD).
 - Regerar dados: baixar o GTFS (README) e `python extrator/extrair_rede.py feed`.
 - App servido por HTTP (GitHub Pages); `file://` não funciona por causa do `fetch`.
 - Para testar local: `python3 -m http.server` na raiz.

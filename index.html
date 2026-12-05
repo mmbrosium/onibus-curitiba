@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14171f">
 <title>Ônibus Curitiba</title>
+<meta name="description" content="Rotas de ônibus em Curitiba com menos caminhada e menos espera no terminal. Gratuito, sem anúncio, código aberto.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icones/icone-32.png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ônibus CWB">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="libs/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/estilo.css">
 <script src="libs/leaflet/leaflet.js"></script>
@@ -154,7 +162,12 @@
   <p>Ainda não entram: linhas metropolitanas (Metrocard) e tempo real (GPS).</p>
   <h3>Seus dados</h3>
   <p>Casa, trabalho e buscas recentes ficam só neste aparelho. A busca de endereço usa o OpenStreetMap (Nominatim).</p>
-  <p class="sub"><a href="https://github.com/mmbrosium/onibus-curitiba" target="_blank" rel="noopener">Código no GitHub</a> · <span id="versao">v0.15.0</span></p>
+  <h3>Instalar no celular ou no PC</h3>
+  <p id="instalaTexto">Dá pra instalar como app (ícone na tela inicial, abre em tela cheia e funciona sem internet com os horários guardados).</p>
+  <button class="btnSec" id="btnInstalar" hidden><svg class="ic"><use href="#i-mais"/></svg>Instalar o app</button>
+  <h3>Código aberto</h3>
+  <p>Gratuito e feito por uma pessoa só, sem fins lucrativos. Qualquer um pode ver, copiar e melhorar o código.</p>
+  <p class="sub"><a href="https://github.com/mmbrosium/onibus-curitiba" target="_blank" rel="noopener">Código no GitHub</a> · <span id="versao">v0.16.0</span></p>
 </div>
 
 <script src="js/roteador.js"></script>
