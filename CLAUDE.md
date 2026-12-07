@@ -83,7 +83,7 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
    Pedidos de dados enviados/a enviar: `docs/emails-sistemas.md` (tabela de acompanhamento no fim).
 4. Histórico de GPS (dados abertos) → tempos reais por horário.
 5. Tempo real quando a credencial da URBS chegar (`docs/pedido-acesso-dados.md`).
-6. Chave PIX/link em `dados/apoio.json` (aguardando o criador).
+6. Testar o PIX num app de banco de verdade (chave já configurada).
 7. Encontro: opção "chegar até às X" (hoje é "saindo às"), e escolher categoria do lugar
    (bar, shopping…) antes de calcular.
 
