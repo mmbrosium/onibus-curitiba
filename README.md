@@ -53,6 +53,10 @@ não abrindo o arquivo solto no celular (o navegador bloqueia a busca em `file:/
    ```
 3. Suba os `dados/*.json` atualizados.
 
+Isso já roda sozinho: o GitHub Actions (`.github/workflows/atualizar-dados.yml`) confere o
+GTFS toda segunda e quinta e publica se mudou. Pra rodar na hora: aba **Actions** →
+"Atualizar dados (GTFS)" → **Run workflow**.
+
 ## Roadmap
 - [x] Busca das linhas, traçado real, horários do GTFS
 - [x] Rotas A→B com baldeação em terminal (modo "somente papel")
@@ -60,6 +64,15 @@ não abrindo o arquivo solto no celular (o navegador bloqueia a busca em `file:/
 - [ ] Linhas metropolitanas (Metrocard / AMEP)
 - [ ] Tempos reais por horário (histórico de GPS dos dados abertos)
 - [ ] Tempo real (WebService da URBS) e outras cidades
+
+## Apoiar
+O app é gratuito e sem anúncio. Quem quiser apoiar encontra o PIX/link no coração no topo do
+app (configurado em `dados/apoio.json`). Apoio libera só enfeites (cores), nunca recursos.
+
+## Licença
+Código sob **GPLv3** (`LICENSE`): pode copiar, modificar e redistribuir, desde que a versão
+derivada continue aberta sob a mesma licença. Os dados de transporte pertencem às suas fontes
+(URBS etc.); Leaflet é BSD-2 e qrcode-generator é MIT.
 
 ## Créditos
 Dados da URBS (Curitiba), via feed GTFS mantido pela comunidade a partir dos

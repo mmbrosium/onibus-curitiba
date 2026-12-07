@@ -1,0 +1,71 @@
+# Baixa o GTFS mais recente da URBS e regera os dados do app (dados/).
+# Roda toda segunda e quinta às 06:17 (Brasília) e também à mão: aba Actions → "Atualizar dados (GTFS)" → Run workflow.
+name: Atualizar dados (GTFS)
+
+on:
+  schedule:
+    - cron: "17 9 * * 1,4"   # UTC (= 06:17 em Brasília)
+  workflow_dispatch:
+
+permissions:
+  contents: write   # pra salvar os dados novos na main
+  pages: write      # pra pedir a republicação do site
+
+concurrency:
+  group: atualizar-dados
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Baixar GTFS
+        run: |
+          curl -fsSL --retry 3 -o gtfs.zip \
+            https://github.com/benaytms/urbs-gtfs/releases/download/latest/gtfs_curitiba.zip
+          mkdir -p feed && unzip -q -o gtfs.zip -d feed
+          # se o zip vier com uma subpasta, traz os arquivos pra feed/
+          if [ ! -f feed/stops.txt ]; then d=$(dirname "$(find feed -name stops.txt | head -1)"); mv "$d"/* feed/; fi
+          ls feed
+
+      - name: O GTFS mudou?
+        id: feed
+        run: |
+          novo=$(cat feed/*.txt | sha256sum | cut -c1-64)
+          antigo=$(cat dados/feed.sha256 2>/dev/null || true)
+          echo "GTFS novo: $novo / atual: $antigo"
+          if [ "$novo" = "$antigo" ]; then echo "mudou=nao" >> "$GITHUB_OUTPUT"; else echo "mudou=sim" >> "$GITHUB_OUTPUT"; echo "$novo" > dados/feed.sha256; fi
+
+      - name: Gerar dados
+        if: steps.feed.outputs.mudou == 'sim'
+        run: python extrator/extrair_rede.py feed dados
+
+      - name: Testar o roteador (não publica se quebrar)
+        if: steps.feed.outputs.mudou == 'sim'
+        run: node testes/roteador.js > /dev/null
+
+      - name: Salvar se mudou
+        id: salvar
+        if: steps.feed.outputs.mudou == 'sim'
+        run: |
+          if git diff --quiet -- dados && [ -z "$(git ls-files --others --exclude-standard dados)" ]; then
+            echo "Dados iguais, nada a fazer."; echo "mudou=nao" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dados
+          git commit -m "dados: GTFS atualizado automaticamente ($(date -u +%d/%m/%Y))"
+          git push
+          echo "mudou=sim" >> "$GITHUB_OUTPUT"
+
+      - name: Republicar o site
+        if: steps.feed.outputs.mudou == 'sim' && steps.salvar.outputs.mudou == 'sim'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "O GitHub Pages vai publicar no próximo build."

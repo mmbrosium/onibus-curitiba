@@ -185,6 +185,7 @@ function rodapeCartao(j) {
   return txt;
 }
 
+const SELOS = { rapida: ["relogio", "Mais rápida"], andar: ["andar", "Menos caminhada"], baldeacao: ["trocar", "Menos baldeações"] };
 function renderResultados() {
   const { res } = ULTIMO;
   const box = $("#resultados");
@@ -193,8 +194,11 @@ function renderResultados() {
     h += `<div class="secao">Ônibus URBS</div>`;
     res.opcoes.forEach((j, i) => {
       const selo = j.passagens === 1 ? `<span class="selo ok">1 passagem</span>` : `<span class="selo aviso">${j.passagens} passagens</span>`;
-      h += `<button class="cartao" data-op="${i}">
-        <div class="cTopo"><span class="cDur">${minTxt(j.dur)}</span><span class="cChega">· chega ~${hm(j.chega)}</span><span class="selos">${selo}</span></div>
+      const dest = (j.selos || []).map(k => `<span class="destaque d-${k}">${ic(SELOS[k][0])}${SELOS[k][1]}</span>`).join("");
+      const ape = Math.round(j.andar);
+      h += `<button class="cartao${dest ? " temDestaque" : ""}" data-op="${i}">
+        ${dest ? `<div class="destaques">${dest}</div>` : ""}
+        <div class="cTopo"><span class="cDur">${minTxt(j.dur)}</span><span class="cChega">· chega ~${hm(j.chega)} · ${ape < 1 ? "quase sem andar" : ape + " min a pé"}</span><span class="selos">${selo}</span></div>
         <div class="cadeia">${cadeia(j)}</div>
         <div class="cRodape">${rodapeCartao(j)}</div></button>`;
     });
@@ -795,6 +799,84 @@ $("#opcoesPerfil").onclick = e => {
 
 if (location.hash === "#linhas") $("#abas button[data-v=linhas]").click();
 if (location.hash === "#encontro") $("#abas button[data-v=encontro]").click();
+// ---------------------------------------------------------------- apoio (doação voluntária, só enfeite)
+const TEMAS = [
+  { id: "", nome: "Padrão", cor: "#0e9f6e" },
+  { id: "ipe", nome: "Ipê amarelo", cor: "#d99a06" },
+  { id: "ipe-roxo", nome: "Ipê roxo", cor: "#8b5cf6" },
+  { id: "araucaria", nome: "Araucária", cor: "#3f7d4e" },
+  { id: "tubo", nome: "Tubo", cor: "#2563eb" },
+  { id: "por-do-sol", nome: "Pôr do sol", cor: "#ea580c" },
+];
+let APOIO = null;
+const apoiador = () => LS.get("oc_apoiador", false) === true;
+function aplicaTema() {
+  const t = apoiador() ? LS.get("oc_tema", "") : "";
+  if (t) document.documentElement.dataset.tema = t; else delete document.documentElement.dataset.tema;
+  $("#seloApoiador").hidden = !apoiador();
+}
+// PIX "copia e cola" (BR Code, padrão do Banco Central), sem valor fixo
+function pixCopiaCola(chave, nome, cidade) {
+  const limpa = (x, n) => (x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 ]/g, "").toUpperCase().slice(0, n).trim();
+  const campo = (id, v) => id + String(v.length).padStart(2, "0") + v;
+  const conta = campo("00", "br.gov.bcb.pix") + campo("01", chave.trim());
+  let p = campo("00", "01") + campo("26", conta) + campo("52", "0000") + campo("53", "986") + campo("58", "BR") +
+    campo("59", limpa(nome, 25) || "APOIO") + campo("60", limpa(cidade, 15) || "CURITIBA") + campo("62", campo("05", "***")) + "6304";
+  let crc = 0xFFFF;
+  for (let i = 0; i < p.length; i++) {
+    crc ^= p.charCodeAt(i) << 8;
+    for (let b = 0; b < 8; b++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+  }
+  return p + crc.toString(16).toUpperCase().padStart(4, "0");
+}
+function carregaScript(src) {
+  return new Promise((ok, erro) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = erro; document.head.appendChild(s); });
+}
+async function abreApoio() {
+  abreFolha("folhaApoio");
+  if (!APOIO) APOIO = await fetch("dados/apoio.json").then(r => r.json()).catch(() => ({}));
+  const box = $("#apoioFormas");
+  let h = "";
+  if (APOIO.pix) {
+    const codigo = pixCopiaCola(APOIO.pix, APOIO.pix_nome, APOIO.pix_cidade);
+    h += `<div class="pixBox"><div class="pixQr" id="pixQr"></div>
+      <div class="pixTx"><b>PIX</b><span>Aponte a câmera do app do banco ou copie o código. Você escolhe o valor.</span>
+      <button class="btnSec" id="btnCopiaPix">${ic("copiar")}Copiar código PIX</button></div></div>`;
+    box.innerHTML = h + (APOIO.link ? `<a class="btnSec" href="${esc(APOIO.link)}" target="_blank" rel="noopener">${ic("coracao")}Apoiar pelo ${esc(APOIO.link_nome || "site")}</a>` : "");
+    $("#btnCopiaPix").onclick = async () => {
+      try { await navigator.clipboard.writeText(codigo); $("#btnCopiaPix").lastChild.textContent = "Copiado!"; }
+      catch (e) { prompt("Copie o código PIX:", codigo); }
+    };
+    try {
+      if (!window.qrcode) await carregaScript("libs/qrcode/qrcode.js");
+      const q = qrcode(0, "M"); q.addData(codigo); q.make();
+      $("#pixQr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    } catch (e) { $("#pixQr").remove(); }
+  } else if (APOIO.link) {
+    box.innerHTML = `<a class="btnSec" href="${esc(APOIO.link)}" target="_blank" rel="noopener">${ic("coracao")}Apoiar pelo ${esc(APOIO.link_nome || "site")}</a>`;
+  } else {
+    box.innerHTML = `<p class="emBreve">As formas de apoio (PIX) vão aparecer aqui em breve.</p>`;
+  }
+  const nomes = APOIO.apoiadores || [];
+  $("#mural").innerHTML = nomes.length ? `<h3>Mural de apoiadores 💛</h3><p>${nomes.map(esc).join(" · ")}</p>` : "";
+  pintaTemas();
+}
+function pintaTemas() {
+  const ok = apoiador(), atual = LS.get("oc_tema", "");
+  $("#temas").innerHTML = TEMAS.map(t => `<button class="tema${ok && t.id === atual ? " on" : ""}" data-t="${t.id}" ${ok ? "" : "disabled"}>
+    <span class="bolaT" style="background:${t.cor}"></span>${t.nome}</button>`).join("");
+  $("#btnJaApoiei").hidden = ok;
+  $("#apoioNota").textContent = ok ? "Valeu demais pelo apoio! 💛 Escolha uma cor acima." : "Funciona na confiança: não pedimos comprovante e nada sai do seu aparelho.";
+}
+$("#temas").onclick = e => {
+  const b = e.target.closest("button[data-t]"); if (!b || b.disabled) return;
+  LS.set("oc_tema", b.dataset.t); aplicaTema(); pintaTemas();
+};
+$("#btnJaApoiei").onclick = () => { LS.set("oc_apoiador", true); aplicaTema(); pintaTemas(); };
+$("#btnApoio").onclick = abreApoio;
+$("#btnApoioSobre").onclick = () => { fechaFolha(); setTimeout(abreApoio, 250); };
+aplicaTema();
+
 // instalar como app (PWA) — celular e PC
 let pedidoInstalar = null;
 const jaInstalado = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;

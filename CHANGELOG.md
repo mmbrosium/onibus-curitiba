@@ -2,6 +2,25 @@
 
 Formato baseado em "Keep a Changelog".
 
+## [0.17.0] — 2026-12-07
+### Adicionado
+- **Rotas: o app sempre compara tudo.** A busca testa todos os raios de caminhada (de
+  "ônibus na porta", 300 m, até andar ao terminal), não só os da preferência escolhida, e
+  marca as opções com selos **Mais rápida**, **Menos caminhada** e **Menos baldeações**.
+  Cada cartão mostra também o total **a pé**. A preferência só muda a ordem da lista.
+- **Apoie o projeto** (coração no topo e na folha Sobre): PIX com QR code e "copia e cola"
+  (gerado no aparelho, padrão do Banco Central) e/ou link (Apoia.se etc.), configurados em
+  `dados/apoio.json`. Quem apoia libera **só enfeites**: 5 cores do app (Ipê amarelo, Ipê
+  roxo, Araucária, Tubo, Pôr do sol) e um coração no topo. Funciona na confiança, nada sai
+  do aparelho. Mural de apoiadores (só com autorização).
+- **PC / tela larga:** detalhe da rota com o passo a passo à esquerda e o mapa grande à
+  direita.
+- **Atualização automática dos horários:** GitHub Actions baixa o GTFS 2×/semana, regera
+  `dados/` só se o GTFS mudou, testa o roteador e publica.
+- **Licença GPLv3** (`LICENSE`): qualquer um pode copiar e melhorar, mantendo aberto.
+### Corrigido
+- Cartão de rota quebrava "1 h 01 min" em duas linhas.
+
 ## [0.16.0] — 2026-12-05
 ### Adicionado
 - **Instalar como app (PWA)** no celular (Android e iPhone) e no PC: ícone na tela inicial,

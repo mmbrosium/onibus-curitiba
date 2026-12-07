@@ -35,7 +35,7 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
 - Troncais/ligeirinhos andam em **canaleta** (pouco afetados por trânsito); alimentadoras e
   convencionais sofrem mais. O fator trânsito deve pesar por tipo de linha.
 
-## Estado atual (v0.16.0)
+## Estado atual (v0.17.0)
 - **Roteador A→B funcionando** (modo Somente Papel), estilo Moovit, sem anúncio/Uber/"baixe o app".
   - `extrator/extrair_rede.py` lê o GTFS e gera `dados/rede.json` (paradas, estações, linhas,
     padrões de percurso + modelo de tempo), `dados/horarios_<servico>.json` e
@@ -44,8 +44,10 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
     (o ponto está no `trip_id`). Linhas com 2+ pontos no mesmo sentido (203, X49…) dão o
     **tempo de tabela entre pontos**, por hora. O resto é interpolado pela distância do
     traçado com a velocidade medida da própria tabela por categoria/hora.
-  - `js/roteador.js`: RAPTOR (até 3 ônibus) com raios de caminhada diferentes + custo
-    generalizado (perfis: menos caminhada [padrão], mais rápido, menos baldeações). Junta a
+  - `js/roteador.js`: RAPTOR (até 3 ônibus) rodado com **todos** os raios de caminhada
+    (`RAIOS_BUSCA`, 300–1500 m) + custo generalizado (perfis: menos caminhada [padrão], mais
+    rápido, menos baldeações — o perfil só ordena). `_selos()` marca "rapida" / "andar" /
+    "baldeacao" e garante que essas opções entrem na lista. Junta a
     mesma linha partida em dois padrões (ex.: 250 na Estação Central). "Pega a que vier" =
     outras linhas no mesmo trecho com tempo parecido. 1 passagem só se as trocas forem
     dentro de terminal/tubo.
@@ -64,6 +66,12 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
   "guardado primeiro" e `dados/` "rede primeiro" com 4 s de limite) e `icones/`. Instala no
   celular e no PC e funciona offline. **Troque `VERSAO` no `sw.js` a cada versão.** Botão
   "Instalar o app" na folha Sobre (`beforeinstallprompt`; instruções para iPhone).
+- **Apoio** (v0.17): `dados/apoio.json` (pix, pix_nome, link, apoiadores). PIX copia-e-cola
+  gerado no app (`pixCopiaCola`, CRC16) + QR (`libs/qrcode`, carregado sob demanda). "Já
+  apoiei" (confiança) libera temas (`data-tema` no `<html>`, `oc_apoiador`, `oc_tema`).
+- **Atualização automática**: `.github/workflows/atualizar-dados.yml` (seg/qui 06:17 BRT);
+  compara `dados/feed.sha256` e só regera/commita se o GTFS mudou.
+- **Licença GPLv3.** Layout de PC: detalhe com painel à esquerda e mapa à direita (≥1000 px).
 - Material para os órgãos: `docs/apresentacao.md` (pitch, contrapartidas, roteiro de reunião,
   perguntas/objeções) e `docs/emails-sistemas.md` (passo a passo, e-mails, texto da LAI).
 - Teste do roteador sem navegador: `node testes/roteador.js`.
@@ -75,7 +83,7 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
    Pedidos de dados enviados/a enviar: `docs/emails-sistemas.md` (tabela de acompanhamento no fim).
 4. Histórico de GPS (dados abertos) → tempos reais por horário.
 5. Tempo real quando a credencial da URBS chegar (`docs/pedido-acesso-dados.md`).
-6. Atualização automática do GTFS (GitHub Actions) — aguardando ok do criador.
+6. Chave PIX/link em `dados/apoio.json` (aguardando o criador).
 7. Encontro: opção "chegar até às X" (hoje é "saindo às"), e escolher categoria do lugar
    (bar, shopping…) antes de calcular.
 
