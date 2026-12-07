@@ -67,7 +67,7 @@ genéricos.
 1. **Merge do PR da v0.17.0** (criador). Depois: testar no celular
    (https://mmbrosium.github.io/onibus-curitiba/ — mapa real, instalar, rotas) e me contar.
    Conferir na aba Actions se "Atualizar dados (GTFS)" roda (dá pra rodar à mão).
-2. **Chave PIX aleatória / link do Apoia.se** → preencher `dados/apoio.json`.
+2. PIX configurado em 07/12 (chave aleatória em `dados/apoio.json`, nome "Onibus Curitiba"). Falta: o criador testar o QR num app de banco; link do Apoia.se se quiser.
 3. Criador manda os e-mails e abre a LAI (URBS e AMEP); anotar na tabela de
    `docs/emails-sistemas.md`.
 4. Histórico de GPS (dados abertos da URBS) → tempos reais por horário (próximo passo de
