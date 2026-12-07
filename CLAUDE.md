@@ -1,0 +1,89 @@
+# CLAUDE.md — contexto do projeto (leia primeiro)
+
+Este arquivo existe pra que **qualquer sessão** (do Claude ou de outra pessoa) pegue o
+projeto do ponto onde parou. Mantenha a seção "Estado atual" e "Próximos passos" em dia
+a cada versão.
+
+> **Leia também [`ONIBUS_NOTAS.md`](ONIBUS_NOTAS.md)** — decisões combinadas com o criador,
+> "onde paramos" e a fila de pedidos. **Atualize esse arquivo ao fim de cada bloco de
+> trabalho** (é o que mantém o contexto quando a conversa é compactada ou trocada de chat).
+
+## Visão
+App de transporte público que acha **a melhor rota de A até B** e, principalmente,
+**otimiza o tempo entre terminais** (em vez de ficar esperando no terminal, saber qual
+combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
+1. Região metropolitana de Curitiba (linhas da **AMEP**, cartão **Metrocard**)
+2. Outras cidades/sistemas — **São Paulo** (SPTrans ônibus + Metrô + CPTM) é o próximo alvo.
+
+## Princípios de arquitetura (decisões tomadas)
+- **Dados separados do código.** Extratores (Python, rodam no PC/CI) geram JSON enxuto em
+  `dados/`; o app (HTML/CSS/JS puro, sem framework) só lê. Nenhum horário no código.
+- **GTFS é a língua comum.** Toda cidade/operadora entra convertida para GTFS (ou já vem em
+  GTFS). O app/roteador não sabe de onde veio o dado. Fontes que não têm GTFS (ex.: PDF de
+  horário da URBS/AMEP, "Saída Terminal") ganham um **conversor** que gera GTFS.
+- **Modos de dado**, do mais simples ao mais rico:
+  1. **Somente Papel** (atual): horários de saída dos terminais (GTFS/PDF) + tempos de
+     trecho *estimados* (distância do traçado ÷ velocidade média por tipo de linha). Mapa
+     base OSM.
+  2. **Histórico**: tempos reais de trecho por faixa de horário, calculados dos arquivos
+     diários de GPS da URBS publicados no portal de dados abertos (sem chave).
+  3. **Tempo real**: WebService da URBS (precisa de credencial — ver
+     `docs/pedido-acesso-dados.md`), Olho Vivo da SPTrans etc.
+- **Escala:** Curitiba cabe num roteador no navegador (GitHub Pages). São Paulo não cabe
+  (GTFS grande demais pro celular) — aí entra um servidor de rotas open source
+  (OpenTripPlanner ou MOTIS) consumindo os mesmos GTFS. Não migrar antes de precisar.
+- Troncais/ligeirinhos andam em **canaleta** (pouco afetados por trânsito); alimentadoras e
+  convencionais sofrem mais. O fator trânsito deve pesar por tipo de linha.
+
+## Estado atual (v0.16.0)
+- **Roteador A→B funcionando** (modo Somente Papel), estilo Moovit, sem anúncio/Uber/"baixe o app".
+  - `extrator/extrair_rede.py` lê o GTFS e gera `dados/rede.json` (paradas, estações, linhas,
+    padrões de percurso + modelo de tempo), `dados/horarios_<servico>.json` e
+    `dados/tracados/<linha>.json` (desenho, carregado sob demanda).
+  - **Descoberta importante:** no GTFS da URBS cada *ponto de regulação* vira uma "viagem"
+    (o ponto está no `trip_id`). Linhas com 2+ pontos no mesmo sentido (203, X49…) dão o
+    **tempo de tabela entre pontos**, por hora. O resto é interpolado pela distância do
+    traçado com a velocidade medida da própria tabela por categoria/hora.
+  - `js/roteador.js`: RAPTOR (até 3 ônibus) com raios de caminhada diferentes + custo
+    generalizado (perfis: menos caminhada [padrão], mais rápido, menos baldeações). Junta a
+    mesma linha partida em dois padrões (ex.: 250 na Estação Central). "Pega a que vier" =
+    outras linhas no mesmo trecho com tempo parecido. 1 passagem só se as trocas forem
+    dentro de terminal/tubo.
+  - `js/app.js`: telas Rotas (origem/destino, hora, preferência, cartões, detalhe com mapa
+    e passo a passo) e Linhas (busca, traçado, saídas do dia, paradas com horário).
+  - Endereço: busca local (terminais/tubos/pontos) + Nominatim (só ao confirmar a busca),
+    GPS, escolher no mapa. Casa/Trabalho/recentes no localStorage (`oc_*`).
+- **Ponto de encontro** (aba Encontro, v0.15): `Rede.alcance()` roda o RAPTOR sem destino e
+  devolve a chegada em cada parada; `Rede.encontro()` cruza as pessoas e escolhe paradas que
+  minimizam a viagem mais longa (empate: soma; estação ganha de ponto de rua), afastadas
+  ≥900 m entre si. O app recalcula a rota de cada um com `planejar()`. "O que tem perto"
+  usa a Overpass API (OpenStreetMap). Pessoas salvas em `oc_encontro`.
+- **Categorias das linhas** são deduzidas (o GTFS não traz). Expresso é lista fixa;
+  `CATEGORIA_MANUAL` no extrator corrige erros.
+- **PWA** (v0.16): `manifest.webmanifest`, `sw.js` (cache `oc-<versão>`; casca do app
+  "guardado primeiro" e `dados/` "rede primeiro" com 4 s de limite) e `icones/`. Instala no
+  celular e no PC e funciona offline. **Troque `VERSAO` no `sw.js` a cada versão.** Botão
+  "Instalar o app" na folha Sobre (`beforeinstallprompt`; instruções para iPhone).
+- Material para os órgãos: `docs/apresentacao.md` (pitch, contrapartidas, roteiro de reunião,
+  perguntas/objeções) e `docs/emails-sistemas.md` (passo a passo, e-mails, texto da LAI).
+- Teste do roteador sem navegador: `node testes/roteador.js`.
+
+## Próximos passos
+1. Conferir categorias/cores das linhas com quem conhece (Ligeirinho x Troncal etc.).
+2. Caminho a pé rua a rua (hoje é linha reta ×1,3).
+3. Modelo multi-cidade (`cidades/<id>/`), começando por RMC/AMEP (Metrocard) via PDF→GTFS.
+   Pedidos de dados enviados/a enviar: `docs/emails-sistemas.md` (tabela de acompanhamento no fim).
+4. Histórico de GPS (dados abertos) → tempos reais por horário.
+5. Tempo real quando a credencial da URBS chegar (`docs/pedido-acesso-dados.md`).
+6. Atualização automática do GTFS (GitHub Actions) — aguardando ok do criador.
+7. Encontro: opção "chegar até às X" (hoje é "saindo às"), e escolher categoria do lugar
+   (bar, shopping…) antes de calcular.
+
+## Convenções
+- Textos do app e commits em **português**.
+- Versão aparece em `index.html` (folha "Sobre", `#versao`), no `sw.js` (`VERSAO`) e no
+  `CHANGELOG.md`.
+- Site no GitHub Pages (publica a `main`). Login/servidor só no futuro (LGPD).
+- Regerar dados: baixar o GTFS (README) e `python extrator/extrair_rede.py feed`.
+- App servido por HTTP (GitHub Pages); `file://` não funciona por causa do `fetch`.
+- Para testar local: `python3 -m http.server` na raiz.

@@ -3,204 +3,174 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ônibus Curitiba — meu trajeto</title>
-<link rel="stylesheet" href="css/estilo.css">
+<meta name="theme-color" content="#14171f">
+<title>Ônibus Curitiba</title>
+<meta name="description" content="Rotas de ônibus em Curitiba com menos caminhada e menos espera no terminal. Gratuito, sem anúncio, código aberto.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icones/icone-32.png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ônibus CWB">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="libs/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/estilo.css">
 <script src="libs/leaflet/leaflet.js"></script>
 </head>
 <body>
-<header>
-  <div class="topoRow">
-    <button class="locPill" id="locPill">
-      <span class="lp" id="pCasa"><span class="ic">🏠</span><span class="txt" id="pillCasa">definir casa</span></span>
-      <span class="seta">⇄</span>
-      <span class="lp" id="pTrab"><span class="ic">💼</span><span class="txt" id="pillTrab">definir trabalho</span></span>
-    </button>
-    <button class="engren" id="btnConfig" aria-label="config">⚙️</button>
+
+<!-- ícones (SVG) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-andar" viewBox="0 0 24 24"><path d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></symbol>
+  <symbol id="i-onibus" viewBox="0 0 24 24"><path d="M4 16c0 .88.39 1.67 1 2.22V20c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-6H6V6h12v5z"/></symbol>
+  <symbol id="i-bike" viewBox="0 0 24 24"><path d="M15.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM5 12c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5zm0 8.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5zm5.8-10 2.4-2.4.8.8c1.3 1.3 3 2.1 5.1 2.1V9c-1.5 0-2.7-.6-3.6-1.5l-1.9-1.9c-.5-.4-1-.6-1.6-.6s-1.1.2-1.4.6L7.8 8.4c-.4.4-.6.9-.6 1.4 0 .6.2 1.1.6 1.4L11 14v5h2v-6.2l-2.2-2.3zM19 12c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5zm0 8.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5z"/></symbol>
+  <symbol id="i-trocar" viewBox="0 0 24 24"><path d="M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3 5 6.99h3V14h2V6.99h3L9 3z"/></symbol>
+  <symbol id="i-relogio" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7V7z"/></symbol>
+  <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
+  <symbol id="i-seta" viewBox="0 0 24 24"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></symbol>
+  <symbol id="i-baixo" viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></symbol>
+  <symbol id="i-gps" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A8.99 8.99 0 0 0 13 3.06V1h-2v2.06A8.99 8.99 0 0 0 3.06 11H1v2h2.06A8.99 8.99 0 0 0 11 20.94V23h2v-2.06A8.99 8.99 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></symbol>
+  <symbol id="i-mapa" viewBox="0 0 24 24"><path d="m20.5 3-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></symbol>
+  <symbol id="i-casa" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></symbol>
+  <symbol id="i-trabalho" viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></symbol>
+  <symbol id="i-pino" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></symbol>
+  <symbol id="i-busca" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
+  <symbol id="i-recente" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></symbol>
+  <symbol id="i-editar" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
+  <symbol id="i-fechar" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="i-grupo" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></symbol>
+  <symbol id="i-compartilhar" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a2.99 2.99 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z"/></symbol>
+  <symbol id="i-mais" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+</svg>
+
+<header class="topo">
+  <div class="marca">
+    <svg class="ic"><use href="#i-onibus"/></svg>
+    <span>Ônibus Curitiba</span>
+    <button class="icBtn" id="btnInfo" aria-label="Sobre"><svg class="ic"><use href="#i-info"/></svg></button>
   </div>
-  <div class="abas" id="abas">
-    <button data-aba="ida">Ida</button>
-    <button data-aba="volta" class="on">Volta</button>
-    <button data-aba="consolidado">Consolidado</button>
-  </div>
+  <nav class="abas" id="abas">
+    <button data-v="rotas" class="on">Rotas</button>
+    <button data-v="encontro">Encontro</button>
+    <button data-v="linhas">Linhas</button>
+  </nav>
 </header>
 
-<main id="palco">
-  <div id="map"></div>
-
-  <!-- GATE: aparece quando casa/trabalho não definidos -->
-  <div class="gate" id="gate">
-    <div class="gateCard">
-      <div class="gateIcone">🧭</div>
-      <h2 class="gateTit">Preencha casa e trabalho</h2>
-      <p class="gateMsg">Pra ver o trajeto e o mapa, defina os dois endereços. Ficam salvos só no seu navegador.</p>
-      <div class="gateBtns">
-        <button class="gateBtn" id="gateCasa">🏠 Definir casa</button>
-        <button class="gateBtn" id="gateTrab">💼 Definir trabalho</button>
+<main>
+  <!-- ROTAS -->
+  <section class="vista on" id="v-rotas">
+    <div class="busca">
+      <div class="campos">
+        <div class="trilho" aria-hidden="true"><i class="pt o"></i><i class="pontos"></i><i class="pt d"></i></div>
+        <div class="inputs">
+          <button class="campo" id="campoO"><span class="ph">De onde você sai?</span></button>
+          <button class="campo" id="campoD"><span class="ph">Para onde vai?</span></button>
+        </div>
+        <button class="trocar" id="btnTrocar" aria-label="Inverter origem e destino"><svg class="ic"><use href="#i-trocar"/></svg></button>
+      </div>
+      <div class="filtros">
+        <button class="filtro" id="btnHora"><svg class="ic"><use href="#i-relogio"/></svg><span id="txtHora">Sair agora</span><svg class="ic sm"><use href="#i-baixo"/></svg></button>
+        <button class="filtro" id="btnPerfil"><span id="txtPerfil">Menos caminhada</span><svg class="ic sm"><use href="#i-baixo"/></svg></button>
       </div>
     </div>
-  </div>
-
-  <!-- TRAJETO: painel deslizante (estilo Maps) -->
-  <section class="sheet" id="sheet">
-    <button class="sheetHandle" id="sheetHandle">
-      <span class="puxador"></span>
-      <span class="sheetResumo" id="sheetResumo">Trajeto</span>
-      <span class="chev" id="sheetChev">▴</span>
-    </button>
-    <div class="sheetCorpo" id="sheetCorpo">
-
-      <!-- VOLTA -->
-      <div class="aba-conteudo on" id="aba-volta">
-        <div class="chipHora" id="chipHora">
-          <span class="lab">saio do trabalho às</span>
-          <span class="val" id="valHora">--:--</span>
-        </div>
-        <div class="passo andar" style="margin-top:14px">
-          <div class="bolha">🚶</div><div class="titulo">Sai do trabalho → tubo Rui Barbosa</div>
-          <div class="detalhe">~8 min a pé</div>
-          <div class="hora-passo">chega no tubo <span id="h-rui">~--:--</span></div>
-        </div>
-        <div class="passo onibus">
-          <div class="bolha">🚌</div><div class="titulo">Troncal — pega a que vier</div>
-          <div class="detalhe"><span class="linhaRot tronco">203</span>ou<span class="linhaRot tronco">250</span> sentido norte · ~20-25 min</div>
-          <div class="hora-passo">no Terminal Cabral <span id="h-cabral">~--:--</span></div>
-        </div>
-        <div class="passo baldeacao">
-          <div class="bolha">🔄</div><div class="titulo">Baldeia no Terminal Cabral</div>
-          <span class="selo">✓ 1 passagem só</span>
-        </div>
-        <div class="passo onibus">
-          <div class="bolha">🚌</div><div class="titulo">Alimentadora pra casa</div>
-          <div class="detalhe">próximas a partir de quando você chega no Cabral:</div>
-          <div id="lista"><div class="detalhe" style="padding-top:6px">Carregando…</div></div>
-        </div>
-        <div class="passo andar">
-          <div class="bolha">🚶</div><div class="titulo">Erasto Gaertner → casa</div>
-          <div class="hora-passo">em casa <span id="h-casa">~--:--</span></div>
-        </div>
-        <footer id="validade">Horários reais do GTFS de Curitiba.</footer>
-      </div>
-
-      <!-- IDA -->
-      <div class="aba-conteudo" id="aba-ida">
-        <div class="passo andar">
-          <div class="bolha">🚶</div><div class="titulo">Casa → Av. Erasto Gaertner</div>
-          <div class="detalhe">~a pé até o ponto</div>
-        </div>
-        <div class="passo onibus">
-          <div class="bolha">🚌</div><div class="titulo">Na Erasto, sentido Cabral — pega a que vier</div>
-          <div class="detalhe"><span class="linhaRot alim">212</span>Solar · <span class="linhaRot alim">214</span>Tingui · <span class="linhaRot alim">213</span>São João</div>
-          <div class="nota">embarque no meio da linha: o feed não crava horário, mas no pico passam várias por hora</div>
-        </div>
-        <div class="passo baldeacao">
-          <div class="bolha">🔄</div><div class="titulo">Baldeia no Terminal Cabral</div>
-          <span class="selo">✓ 1 passagem só</span>
-        </div>
-        <div class="passo onibus">
-          <div class="bolha">🚌</div><div class="titulo">Troncal sentido centro</div>
-          <div class="detalhe"><span class="linhaRot tronco">203</span>ou<span class="linhaRot tronco">250</span> → desce no tubo Rui Barbosa</div>
-          <div class="nota">pega a que vier; alta frequência</div>
-        </div>
-        <div class="passo andar">
-          <div class="bolha">🚶</div><div class="titulo">Rui Barbosa → trabalho</div>
-          <div class="nota">trecho a pé — detalhe no mapa</div>
-        </div>
-        <footer>Ida: as duas pernas são "pega a que vier" — embarque em pontos do meio da linha. Ganha horário exato com o tempo real.</footer>
-      </div>
-
-      <!-- CONSOLIDADO -->
-      <div class="aba-conteudo" id="aba-consolidado">
-        <div class="vazio">🚧 Consolidado = teu dia inteiro (ida + volta) num resumo, cada trajeto numa cor. Próximo marco.</div>
-      </div>
-
-      <div class="sheetRodape">
-        <a class="linkLinhas" href="linhas.html">ver todas as linhas →</a>
-        <span class="ver">v0.13.1</span>
-      </div>
-    </div>
+    <div class="resultados" id="resultados"></div>
   </section>
 
-  <!-- legenda flutuante do mapa -->
-  <button class="legBtn" id="legBtn" aria-label="legenda">?</button>
-  <div class="legendaPop" id="legendaPop">
-    <span><i class="sw" style="background:var(--tronco)"></i> Troncal</span>
-    <span><i class="sw" style="background:var(--alim)"></i> Alimentadora</span>
-    <span>━ trecho que você pega &nbsp; ┈ resto da linha</span>
-    <span><b style="color:#17c951">▲</b> sentido &nbsp; <i class="sw" style="background:#2563eb"></i> você &nbsp; ⋯ a pé</span>
-    <span>Toque na linha pra ver os detalhes.</span>
-  </div>
+  <!-- ENCONTRO -->
+  <section class="vista" id="v-encontro">
+    <div class="busca">
+      <p class="encIntro">Cada um coloca de onde sai. O app acha o lugar mais justo pra todo mundo chegar de ônibus.</p>
+      <div id="encPessoas"></div>
+      <div class="filtros">
+        <button class="filtro" id="btnAddPessoa"><svg class="ic"><use href="#i-mais"/></svg>Pessoa</button>
+        <button class="filtro" id="btnHoraEnc"><svg class="ic"><use href="#i-relogio"/></svg><span id="txtHoraEnc">Sair agora</span><svg class="ic sm"><use href="#i-baixo"/></svg></button>
+      </div>
+    </div>
+    <div class="resultados" id="encResultados"></div>
+  </section>
+
+  <!-- LINHAS -->
+  <section class="vista" id="v-linhas">
+    <div class="buscaLinhas">
+      <svg class="ic"><use href="#i-busca"/></svg>
+      <input id="buscaLinha" type="search" placeholder="Número ou nome da linha" autocomplete="off">
+    </div>
+    <div class="listaLinhas" id="listaLinhas"></div>
+  </section>
 </main>
 
-<!-- gaveta: definir casa/trabalho -->
-<div class="overlay" id="ovLoc">
-  <div class="folha">
-    <div class="puxador"></div>
-    <h2 id="locTitulo">Definir</h2>
-    <input class="buscaInput" id="locInput" placeholder="Ex.: Rua Nicarágua, 1701, Bacacheri" autocomplete="off">
-    <p class="detalhe" id="locMsg">Digite o endereço. Localizo no mapa e salvo no seu navegador.</p>
-    <button class="ok" id="locSalvar">Salvar</button>
+<!-- TELA: escolher lugar -->
+<div class="tela" id="telaLugar" role="dialog" aria-modal="true">
+  <div class="telaTopo">
+    <button class="icBtn" data-fecha aria-label="Voltar"><svg class="ic"><use href="#i-voltar"/></svg></button>
+    <input id="lugarInput" type="search" placeholder="Endereço, ponto ou terminal" autocomplete="off" enterkeyhint="search">
+  </div>
+  <p class="lugarDica" id="lugarDica"></p>
+  <div class="lugarLista" id="lugarLista"></div>
+</div>
+
+<!-- TELA: escolher no mapa -->
+<div class="tela" id="telaPick" role="dialog" aria-modal="true">
+  <div id="mapaPick" class="mapaCheio"></div>
+  <div class="pickMira" aria-hidden="true"><svg class="ic"><use href="#i-pino"/></svg></div>
+  <button class="icBtn flutua" data-fecha aria-label="Voltar"><svg class="ic"><use href="#i-voltar"/></svg></button>
+  <div class="pickRodape">
+    <p>Arraste o mapa até o pino ficar no lugar certo.</p>
+    <button class="btnPrim" id="pickOk">Usar este ponto</button>
   </div>
 </div>
 
-<!-- gaveta: detalhe da linha -->
-<div class="overlay leve" id="ovLinha">
-  <div class="folha" id="linhaFolha"></div>
-</div>
-
-<!-- gaveta: seletor de hora -->
-<div class="overlay" id="ovPicker">
-  <div class="folha">
-    <h2>Saio do trabalho às</h2>
-    <div class="picker">
-      <div class="col">
-        <button class="seta" data-r="H" data-d="-1">▲</button>
-        <div class="rolo" id="roloH"></div>
-        <button class="seta" data-r="H" data-d="1">▼</button>
-      </div>
-      <span class="dp">:</span>
-      <div class="col">
-        <button class="seta" data-r="M" data-d="-1">▲</button>
-        <div class="rolo" id="roloM"></div>
-        <button class="seta" data-r="M" data-d="1">▼</button>
-      </div>
-      <div class="faixa-sel"></div>
-    </div>
-    <button class="ok" id="okHora">Pronto</button>
+<!-- TELA: detalhe da rota / da linha -->
+<div class="tela" id="telaDetalhe" role="dialog" aria-modal="true">
+  <div id="mapa" class="mapaDet"></div>
+  <button class="icBtn flutua" data-fecha aria-label="Voltar"><svg class="ic"><use href="#i-voltar"/></svg></button>
+  <div class="painel" id="painel">
+    <button class="painelAlca" id="painelAlca" aria-label="Expandir"><span></span></button>
+    <div class="painelCorpo" id="painelCorpo"></div>
   </div>
 </div>
 
-<!-- gaveta: changelog -->
-<div class="overlay" id="ovCl">
-  <div class="folha cl">
-    <h2>O que mudou?</h2>
-    <h3>v0.13.1</h3>
-    <ul>
-      <li>Correção: os modais (definir casa/trabalho, seletor de hora, detalhe da linha, changelog) estavam abrindo <b>atrás</b> do novo topo/mapa e pareciam não funcionar. Agora abrem por cima.</li>
-    </ul>
-    <h3>v0.13.0</h3>
-    <ul>
-      <li>Organização: juntei num lugar só o layout estilo Maps, o ajuste do README e o parser da "fita" da URBS (ferramenta pros horários da Ida). Visualmente, o app segue igual ao v0.12.</li>
-    </ul>
-    <h3>v0.12.0</h3>
-    <ul>
-      <li>Layout <b>estilo Maps</b>: topo virou uma faixinha (Casa ⇄ Trabalho + Ida/Volta) que abre um modal pra editar; o mapa ocupa a tela; o <b>trajeto desliza</b> de baixo.</li>
-      <li>Busca de endereço de Casa/Trabalho com <b>mais precisão</b> (restrita a Curitiba, prioriza o número) e mostra o endereço que achou.</li>
-    </ul>
-    <h3>v0.11.x</h3>
-    <ul>
-      <li>Gate (trajeto só com casa+trabalho), header fixo, a pé a 5 km/h; mapa de volta pro OpenStreetMap.</li>
-    </ul>
-    <h3>v0.10 / v0.9</h3>
-    <ul>
-      <li>Setas de sentido (verde) + trecho a pé (azul); mapa e trajeto em faixas; Casa/Trabalho salvos no navegador.</li>
-    </ul>
-    <h3>v0.8 e antes</h3>
-    <ul><li>Contraste do mapa + gaveta da linha; traçado seguindo as ruas; virada da fiação (horários em JSON); busca das 309 linhas.</li></ul>
-    <button class="ok" id="okCl">Fechar</button>
+<!-- FOLHAS (bottom sheets) -->
+<div class="veu" id="veu"></div>
+<div class="folha" id="folhaHora" role="dialog" aria-modal="true">
+  <h2>Quando?</h2>
+  <div class="segm" id="segHora">
+    <button data-m="agora" class="on">Agora</button>
+    <button data-m="sair">Sair às</button>
+  </div>
+  <div class="linhaForm" id="formHora">
+    <label>Dia <input type="date" id="inData"></label>
+    <label>Hora <input type="time" id="inHora"></label>
+  </div>
+  <button class="btnPrim" id="okHora">Pronto</button>
+</div>
+<div class="folha" id="folhaPerfil" role="dialog" aria-modal="true">
+  <h2>Preferência</h2>
+  <div class="opcoesPerfil" id="opcoesPerfil">
+    <button data-p="menos_caminhada"><b>Menos caminhada</b><span>Prefere pegar o alimentador na porta do que andar até o terminal</span></button>
+    <button data-p="mais_rapido"><b>Mais rápido</b><span>Chega antes, mesmo andando um pouco mais</span></button>
+    <button data-p="menos_baldeacao"><b>Menos baldeações</b><span>Evita trocar de ônibus</span></button>
   </div>
 </div>
+<div class="folha" id="folhaInfo" role="dialog" aria-modal="true">
+  <h2>Sobre</h2>
+  <p>App feito pra ajudar quem anda de ônibus em Curitiba a perder menos tempo — principalmente esperando no terminal. Sem anúncio, sem cadastro, sem "baixe o app".</p>
+  <h3>De onde vêm os horários</h3>
+  <p id="infoDados">Tabela horária da URBS (GTFS). Horários marcados com <b>~</b> são estimados entre os pontos de regulação.</p>
+  <p>Ainda não entram: linhas metropolitanas (Metrocard) e tempo real (GPS).</p>
+  <h3>Seus dados</h3>
+  <p>Casa, trabalho e buscas recentes ficam só neste aparelho. A busca de endereço usa o OpenStreetMap (Nominatim).</p>
+  <h3>Instalar no celular ou no PC</h3>
+  <p id="instalaTexto">Dá pra instalar como app (ícone na tela inicial, abre em tela cheia e funciona sem internet com os horários guardados).</p>
+  <button class="btnSec" id="btnInstalar" hidden><svg class="ic"><use href="#i-mais"/></svg>Instalar o app</button>
+  <h3>Código aberto</h3>
+  <p>Gratuito e feito por uma pessoa só, sem fins lucrativos. Qualquer um pode ver, copiar e melhorar o código.</p>
+  <p class="sub"><a href="https://github.com/mmbrosium/onibus-curitiba" target="_blank" rel="noopener">Código no GitHub</a> · <span id="versao">v0.16.0</span></p>
+</div>
 
+<script src="js/roteador.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
