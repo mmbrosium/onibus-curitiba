@@ -52,8 +52,8 @@ genéricos.
 - Textos do app e commits em português. Interface no estilo Moovit, mobile first.
 
 ## Onde paramos (07/12/2026)
-- **v0.17.0** na branch `claude/tender-lamport-wamubp` (PR #13 continua aberto e já leva a
-  v0.17 junto; o criador ia dar o merge).
+- **App no ar** desde o merge do PR #13 (v0.16.0) em 07/12. A **v0.17.0** está na branch
+  `claude/tender-lamport-wamubp`, num PR novo (ver "Fila").
 - Feito nesta rodada: licença GPLv3; rotas sempre comparando todos os raios + selos "Mais
   rápida / Menos caminhada / Menos baldeações" + total a pé no cartão; botão de apoio
   (PIX/QR/link em `dados/apoio.json`, temas de apoiador na confiança); layout de PC no
@@ -64,8 +64,9 @@ genéricos.
   de menos caminhada.
 
 ## Fila de pedidos (07/12/2026)
-1. **Merge do PR #13** (criador) → app no ar em https://mmbrosium.github.io/onibus-curitiba/.
-   Depois: testar no celular (mapa real, instalar, rotas) e me contar.
+1. **Merge do PR da v0.17.0** (criador). Depois: testar no celular
+   (https://mmbrosium.github.io/onibus-curitiba/ — mapa real, instalar, rotas) e me contar.
+   Conferir na aba Actions se "Atualizar dados (GTFS)" roda (dá pra rodar à mão).
 2. **Chave PIX aleatória / link do Apoia.se** → preencher `dados/apoio.json`.
 3. Criador manda os e-mails e abre a LAI (URBS e AMEP); anotar na tabela de
    `docs/emails-sistemas.md`.
