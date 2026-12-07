@@ -24,6 +24,9 @@
     mais_rapido:     { andar: 1.2, baldeia: 2, baldeiaFora: 6,  raios: [600, 1000, 1500] },
     menos_baldeacao: { andar: 1.6, baldeia: 12, baldeiaFora: 20, raios: [500, 900, 1300] },
   };
+  // A busca usa SEMPRE todos os raios (de "ônibus na porta" a "andar até o terminal"):
+  // a preferência só muda a ordem. Assim a lista sempre traz a mais rápida E a de menos caminhada.
+  const RAIOS_BUSCA = [...new Set([300, ...Object.values(PERFIS).flatMap(p => p.raios)])].sort((a, b) => a - b);
 
   const hav = (la1, lo1, la2, lo2) => {
     const r = Math.PI / 180, dLa = (la2 - la1) * r, dLo = (lo2 - lo1) * r;
@@ -286,7 +289,7 @@
           if (!vistos.has(chave) || vistos.get(chave).custo > j.custo) vistos.set(chave, j);
         }
       };
-      for (const raio of perfil.raios) tentar(t0, raio);
+      for (const raio of RAIOS_BUSCA) tentar(t0, raio);
       // próximas partidas: repete a partir de logo depois da melhor saída
       const prim = [...vistos.values()].sort((a, b) => a.custo - b.custo).slice(0, 3);
       for (const j of prim) {
@@ -315,10 +318,29 @@
       for (const [, grupo] of porLinhas) {
         const j = grupo[0];
         j.proximas = grupo.slice(1).map(x => x.saiDeCasa).sort((a, b) => a - b).slice(0, 3);
+        j.selos = [];
         final.push(j);
       }
-      resultado.opcoes = final.slice(0, opts.max || 6);
+      resultado.opcoes = this._selos(final, opts.max || 6);
       return resultado;
+    }
+
+    // Marca as opções que se destacam e garante que elas entrem na lista final.
+    _selos(lista, max) {
+      if (!lista.length) return lista;
+      const am = j => Math.round(j.andar);
+      const melhor = cmp => lista.reduce((a, b) => (cmp(b, a) < 0 ? b : a));
+      const rapida = melhor((a, b) => a.chega - b.chega || a.dur - b.dur || am(a) - am(b) || a.nOnibus - b.nOnibus);
+      const anda = melhor((a, b) => am(a) - am(b) || a.chega - b.chega);
+      const bald = melhor((a, b) => a.nOnibus - b.nOnibus || a.chega - b.chega);
+      rapida.selos.push("rapida");
+      // só vale o selo se andar de fato menos (2+ min) que a mais rápida
+      if (anda === rapida || am(anda) <= am(rapida) - 2) anda.selos.push("andar");
+      if (bald !== rapida && bald.nOnibus < rapida.nOnibus) bald.selos.push("baldeacao");
+      const destaque = lista.filter(j => j.selos.length);
+      const resto = lista.filter(j => !j.selos.length).slice(0, Math.max(0, max - destaque.length));
+      const fica = new Set([...destaque, ...resto]);
+      return lista.filter(j => fica.has(j));
     }
 
     // ---------------------------------------------------------- ponto de encontro

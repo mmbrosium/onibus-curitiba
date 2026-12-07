@@ -31,10 +31,10 @@ genéricos.
 
 ## Combinado com o criador (decisões — não mudar sem perguntar)
 - **Gratuito para sempre, sem anúncio, sem Uber/táxi, sem "baixe o app".**
-- **Código aberto**: qualquer um pode fazer *fork*. (Licença ainda não escolhida — ver fila.)
+- **Código aberto, licença GPLv3** (escolhida em 07/12): qualquer um pode fazer *fork* e somar, mantendo aberto.
 - **Doação voluntária, estilo Shattered Pixel Dungeon:** quem apoia ganha só **cosmético**
   (tema de cores, selo de apoiador, nome na página de agradecimento), nunca vantagem de uso.
-  Precisa da chave PIX/link que o criador vai passar (chave aleatória, não CPF).
+  Feito na v0.17 (`dados/apoio.json`); falta a chave PIX/link (chave aleatória, não CPF).
 - **Site + app, celular + PC, tudo interligado.** Hospedado no **GitHub Pages**. O "app" é o
   próprio site instalado (PWA) — feito na v0.16.0.
 - **Dados do usuário só no aparelho (localStorage)** por enquanto. **Login/cadastro fica pra
@@ -51,41 +51,30 @@ genéricos.
   o que exatamente.
 - Textos do app e commits em português. Interface no estilo Moovit, mobile first.
 
-## Onde paramos (05/12/2026)
-- **v0.16.0** na branch `claude/tender-lamport-wamubp`: PWA (instalar no celular e no PC,
-  funciona offline com os horários guardados), ícone, botão "Instalar o app" na folha Sobre,
-  `docs/apresentacao.md`, e-mails reescritos em tom de parceria, este arquivo.
-- PR https://github.com/mmbrosium/onibus-curitiba/pull/13 aberto pra colocar no ar (o GitHub Pages publica a `main`). O criador precisa
-  **dar merge** no GitHub.
-- Tentei criar um GitHub Actions que baixa o GTFS 2×/semana e faz commit automático dos
-  dados na `main`; a criação foi bloqueada pela permissão da sessão. **Pendente de decisão do
-  criador.** Enquanto isso: o GTFS embutido é a semana 30/11–07/12; o roteador continua
-  funcionando depois (usa só o dia da semana), mas os horários não se atualizam sozinhos.
+## Onde paramos (07/12/2026)
+- **v0.17.0** na branch `claude/tender-lamport-wamubp` (PR #13 continua aberto e já leva a
+  v0.17 junto; o criador ia dar o merge).
+- Feito nesta rodada: licença GPLv3; rotas sempre comparando todos os raios + selos "Mais
+  rápida / Menos caminhada / Menos baldeações" + total a pé no cartão; botão de apoio
+  (PIX/QR/link em `dados/apoio.json`, temas de apoiador na confiança); layout de PC no
+  detalhe; GitHub Actions que atualiza o GTFS seg/qui (o criador liberou em 07/12).
+- **Pergunta-guia do criador para toda mudança:** "isso melhora o app pro usuário? em qual
+  perspectiva?" — e, se no meio do caminho aparecer uma ideia melhor, aplicar a melhor.
+  Objetivo central: **"andar menos enquanto viaja mais"**: mostrar sempre a rota otimizada E a
+  de menos caminhada.
 
-## Fila de pedidos (05/12/2026)
-1. **Merge do PR** (criador) → app no ar em https://mmbrosium.github.io/onibus-curitiba/.
-2. **Escolher a licença** do código (sugestão: GPLv3, a mesma do Shattered Pixel Dungeon —
-   forks têm que continuar abertos; ou MIT, mais livre). Sem licença, legalmente ninguém pode
-   fazer fork.
-3. **Atualização automática do GTFS** (GitHub Actions) — precisa do ok do criador.
-4. **Botão "Apoie o projeto"** (PIX/Apoia.se) + temas cosméticos + página de apoiadores —
-   aguardando a chave/link.
-5. Criador manda os e-mails e abre a LAI (URBS e AMEP); anotar na tabela de acompanhamento
-   de `docs/emails-sistemas.md`.
-6. Histórico de GPS (dados abertos da URBS) → tempos reais por horário.
-7. Mapa: entender o que "não tá certo" e decidir sobre OpenFreeMap.
-8. Layout de PC mais aproveitado (hoje é uma coluna de 640 px no centro; dá pra pôr o mapa
-   ao lado da lista em telas largas).
-9. Backlog do `CLAUDE.md` (categorias das linhas, caminhada rua a rua, RMC/AMEP, tempo real,
+## Fila de pedidos (07/12/2026)
+1. **Merge do PR #13** (criador) → app no ar em https://mmbrosium.github.io/onibus-curitiba/.
+   Depois: testar no celular (mapa real, instalar, rotas) e me contar.
+2. **Chave PIX aleatória / link do Apoia.se** → preencher `dados/apoio.json`.
+3. Criador manda os e-mails e abre a LAI (URBS e AMEP); anotar na tabela de
+   `docs/emails-sistemas.md`.
+4. Histórico de GPS (dados abertos da URBS) → tempos reais por horário (próximo passo de
+   código sugerido: é o que mais melhora as rotas sem depender de ninguém).
+5. Mapa: entender o que "não tá certo" e decidir sobre OpenFreeMap.
+6. Tela inicial de PC (hoje a lista é uma coluna de 640 px; o detalhe já usa a tela toda).
+7. Backlog do `CLAUDE.md` (categorias das linhas, caminhada rua a rua, RMC/AMEP, tempo real,
    Encontro "chegar até às X").
-
-## Pausa (07/12/2026)
-O criador perguntou se o projeto dá pra ser feito por uma pessoa só e disse que, por agora,
-"já é o suficiente". Combinado: o projeto anda **em ciclos curtos** (uma coisa por vez,
-entregue e no ar), mantendo tudo **estático** (GitHub Pages, sem servidor) o máximo possível,
-automatizando o repetitivo e deixando a porta aberta pra colaboradores (código aberto). Ao
-voltar, retomar pela "Fila de pedidos" (merge do PR, licença, atualização automática do GTFS,
-botão de apoio).
 
 ## Histórico resumido das conversas
 - **até 02/12:** análise do app antigo, correção de GPS, orientação sobre a chave da URBS,
@@ -99,3 +88,7 @@ botão de apoio).
   diplomacia (o criador teme negativa por o app não dar lucro aos órgãos) → apresentação com
   objeções e contrapartidas; modelo de doação cosmética; decisão de site+PWA no GitHub Pages,
   login só no futuro; criação deste arquivo (v0.16.0).
+- **07/12:** conversa sobre fazer o projeto sozinho (o criador percebeu que ninguém faz nada
+  sozinho: ferramentas e IA são o "trator" da fazenda, e a fazenda continua sendo dele);
+  licença GPLv3, selos nas rotas, apoio com PIX e temas, layout de PC, atualização automática
+  do GTFS (v0.17.0).

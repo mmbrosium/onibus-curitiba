@@ -13,7 +13,7 @@ function mostra(nome, o, d, t0, perfil) {
   for (const j of r.opcoes) {
     const txt = j.pernas.map(p => p.tipo === "andar" ? `a pé ${Math.round(p.min)}` : p.tipo === "baldeacao" ? (p.integrada ? "⇄" : `a pé ${p.min}`) :
       `[${rede.linhas[p.linha].id} ${rede.pnome[p.de]} ${hm(p.sai)} → ${rede.pnome[p.ate]} ${hm(p.chega)}]`).join(" › ");
-    console.log(`${Math.round(j.dur)} min, chega ${hm(j.chega)}, andando ${Math.round(j.andar)} min, ${j.passagens} passagem(ns)\n   ${txt}`);
+    console.log(`${(j.selos||[]).length ? "[" + j.selos.join(",") + "] " : ""}${Math.round(j.dur)} min, chega ${hm(j.chega)}, andando ${Math.round(j.andar)} min, ${j.passagens} passagem(ns)\n   ${txt}`);
   }
 }
 
