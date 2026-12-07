@@ -79,6 +79,14 @@ genéricos.
 9. Backlog do `CLAUDE.md` (categorias das linhas, caminhada rua a rua, RMC/AMEP, tempo real,
    Encontro "chegar até às X").
 
+## Pausa (07/12/2026)
+O criador perguntou se o projeto dá pra ser feito por uma pessoa só e disse que, por agora,
+"já é o suficiente". Combinado: o projeto anda **em ciclos curtos** (uma coisa por vez,
+entregue e no ar), mantendo tudo **estático** (GitHub Pages, sem servidor) o máximo possível,
+automatizando o repetitivo e deixando a porta aberta pra colaboradores (código aberto). Ao
+voltar, retomar pela "Fila de pedidos" (merge do PR, licença, atualização automática do GTFS,
+botão de apoio).
+
 ## Histórico resumido das conversas
 - **até 02/12:** análise do app antigo, correção de GPS, orientação sobre a chave da URBS,
   roteador A→B estilo Moovit (v0.14.0).
