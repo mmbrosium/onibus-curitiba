@@ -2,6 +2,15 @@
 
 Formato baseado em "Keep a Changelog".
 
+## [0.18.0] — 2026-12-10
+### Mudado
+- **Detalhe da rota no celular com painel arrastável, como no Maps.** O painel tem três
+  alturas: **baixo** (só o resumo, mapa em foco), **meio** (padrão, mais baixo que antes) e
+  **alto** (passo a passo inteiro). Dá pra arrastar pela alça ou pelo resumo, com embalo do
+  dedo. Tocar na alça sobe um nível, e tocar no mapa com o painel no alto volta pro meio.
+- O mapa ocupa a tela toda e **reenquadra o trajeto no espaço livre** acima do painel a cada
+  mudança de altura. Vale também pro ponto de encontro e pra tela de linha.
+
 ## [0.17.0] — 2026-12-07
 ### Adicionado
 - **Rotas: o app sempre compara tudo.** A busca testa todos os raios de caminhada (de

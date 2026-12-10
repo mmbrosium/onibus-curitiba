@@ -35,7 +35,7 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
 - Troncais/ligeirinhos andam em **canaleta** (pouco afetados por trânsito); alimentadoras e
   convencionais sofrem mais. O fator trânsito deve pesar por tipo de linha.
 
-## Estado atual (v0.17.0)
+## Estado atual (v0.18.0)
 - **Roteador A→B funcionando** (modo Somente Papel), estilo Moovit, sem anúncio/Uber/"baixe o app".
   - `extrator/extrair_rede.py` lê o GTFS e gera `dados/rede.json` (paradas, estações, linhas,
     padrões de percurso + modelo de tempo), `dados/horarios_<servico>.json` e
@@ -71,6 +71,9 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
   apoiei" (confiança) libera temas (`data-tema` no `<html>`, `oc_apoiador`, `oc_tema`).
 - **Atualização automática**: `.github/workflows/atualizar-dados.yml` (seg/qui 06:17 BRT);
   compara `dados/feed.sha256` e só regera/commita se o GTFS mudou.
+- **Painel arrastável** (v0.18, celular): `painelEstado('baixo'|'meio'|'alto')`, arrasto por
+  pointer events na alça/resumo com projeção do embalo; `enquadra()` usa a altura do painel
+  como padding do `fitBounds` (o mapa ocupa a tela toda).
 - **Licença GPLv3.** Layout de PC: detalhe com painel à esquerda e mapa à direita (≥1000 px).
 - Material para os órgãos: `docs/apresentacao.md` (pitch, contrapartidas, roteiro de reunião,
   perguntas/objeções) e `docs/emails-sistemas.md` (passo a passo, e-mails, texto da LAI).

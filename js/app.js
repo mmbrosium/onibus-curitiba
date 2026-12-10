@@ -365,6 +365,7 @@ function preparaMapa() {
     mapa = L.map("mapa", { zoomControl: false }).setView(CENTRO, 13);
     tiles(mapa);
     camada = L.layerGroup().addTo(mapa);
+    mapa.on("click", () => { if (painelAtual === "alto") painelEstado("meio"); });
   }
   camada.clearLayers();
   setTimeout(() => mapa.invalidateSize(), 50);
@@ -376,15 +377,83 @@ function linhaOnibus(pts, cor) {
   return L.polyline(pts, { color: cor, weight: 5.5, opacity: 1, lineCap: "round", lineJoin: "round" }).addTo(camada);
 }
 const linhaPe = pts => L.polyline(pts, { color: "#2563eb", weight: 4, opacity: .9, dashArray: "1,9", lineCap: "round" }).addTo(camada);
+// enquadra o trajeto na parte do mapa que fica visível acima do painel
+let ultEnquadre = null;
 function enquadra(pts) {
-  if (!pts.length) return;
-  setTimeout(() => { mapa.invalidateSize(); mapa.fitBounds(L.latLngBounds(pts).pad(0.15), { paddingBottomRight: [0, 0] }); }, 80);
+  if (pts) { if (!pts.length) return; ultEnquadre = L.latLngBounds(pts); }
+  if (!ultEnquadre) return;
+  setTimeout(() => {
+    mapa.invalidateSize();
+    const lado = telaLarga();
+    const baixo = lado ? 20 : $("#painel").getBoundingClientRect().height + 16;
+    mapa.fitBounds(ultEnquadre, { paddingTopLeft: [24, 70], paddingBottomRight: [24, baixo], maxZoom: 17 });
+  }, 80);
 }
+
+// ---------------------------------------------------------------- painel arrastável (como no Maps)
+// 3 alturas: "baixo" (só o resumo, mapa em foco), "meio" (padrão), "alto" (passo a passo inteiro).
+const telaLarga = () => matchMedia("(min-width:1000px)").matches;
+let painelAtual = "meio";
+function alturaPainel(est) {
+  const H = $("#telaDetalhe").clientHeight || innerHeight;
+  if (est === "alto") return Math.round(H * 0.92);
+  if (est === "baixo") {
+    const r = $("#painelCorpo").querySelector(".resumo");
+    return Math.min(Math.round(H * 0.4), 22 + (r ? r.offsetHeight : 90) + 14);
+  }
+  return Math.round(H * 0.46);
+}
+function painelEstado(est, reenquadra = true) {
+  painelAtual = est;
+  const p = $("#painel");
+  p.classList.toggle("alto", est === "alto");
+  p.classList.toggle("baixo", est === "baixo");
+  if (telaLarga()) { p.style.height = ""; return; }
+  p.style.height = alturaPainel(est) + "px";
+  $("#painelAlca").setAttribute("aria-label", est === "alto" ? "Recolher" : "Expandir");
+  if (reenquadra) setTimeout(() => enquadra(), 260);
+}
+(function arrastaPainel() {
+  const p = $("#painel"), alca = $("#painelAlca");
+  let y0 = 0, h0 = 0, t0 = 0, arrastando = false, moveu = false;
+  const inicio = e => {
+    if (telaLarga()) return;
+    // no corpo, só arrasta pelo resumo do topo ou quando a lista já está no começo e o gesto é pra baixo
+    if (e.currentTarget.id === "painelCorpo" && !e.target.closest(".resumo")) return;
+    arrastando = true; moveu = false; y0 = e.clientY; h0 = p.getBoundingClientRect().height; t0 = Date.now();
+    p.classList.add("arrastando");
+  };
+  const move = e => {
+    if (!arrastando) return;
+    const dy = e.clientY - y0;
+    if (Math.abs(dy) > 6) moveu = true;
+    if (!moveu) return;
+    const H = $("#telaDetalhe").clientHeight;
+    p.style.height = Math.max(alturaPainel("baixo") - 30, Math.min(H * 0.95, h0 - dy)) + "px";
+    e.preventDefault();
+  };
+  const fim = e => {
+    if (!arrastando) return;
+    arrastando = false; p.classList.remove("arrastando");
+    if (!moveu) return;
+    const dy = e.clientY - y0, vel = dy / Math.max(1, Date.now() - t0); // px/ms (+ = pra baixo)
+    // projeta onde o painel "pararia" com o embalo do dedo e vai pra altura mais perto disso
+    const h = p.getBoundingClientRect().height - vel * 220;
+    const alvo = ["baixo", "meio", "alto"].reduce((a, b) => Math.abs(alturaPainel(b) - h) < Math.abs(alturaPainel(a) - h) ? b : a);
+    painelEstado(alvo);
+  };
+  [alca, $("#painelCorpo")].forEach(el => el.addEventListener("pointerdown", inicio));
+  addEventListener("pointermove", move, { passive: false });
+  addEventListener("pointerup", fim); addEventListener("pointercancel", fim);
+  // toque na alça: sobe um nível (do alto, volta pro meio)
+  alca.onclick = () => { if (moveu) return; painelEstado(painelAtual === "alto" ? "meio" : painelAtual === "meio" ? "alto" : "meio"); };
+  addEventListener("resize", () => { if ($("#telaDetalhe").classList.contains("on")) painelEstado(painelAtual, false); });
+})();
 
 // ---------------------------------------------------------------- detalhe da rota
 async function abreRota(j, lo = estado.origem, ld = estado.destino, extraTopo = "") {
   abreTela("telaDetalhe");
-  $("#painel").classList.remove("alto");
+  painelEstado("meio", false);
   preparaMapa();
   const o = [lo.lat, lo.lon], d = [ld.lat, ld.lon];
   L.marker(o, { icon: mkIcone("mkPonta o"), interactive: false }).addTo(camada);
@@ -584,7 +653,7 @@ function renderEncResultados() {
 async function abreEncontro(k, jaAberta) {
   const e = ENC.res[k];
   if (!jaAberta) abreTela("telaDetalhe");
-  $("#painel").classList.remove("alto");
+  painelEstado("meio", false);
   preparaMapa();
   const pt = [e.pt.lat, e.pt.lon], todos = [pt];
   for (const r of e.rotas) {
@@ -681,7 +750,7 @@ $("#buscaLinha").addEventListener("input", e => renderLinhas(e.target.value));
 
 async function abreLinha(li) {
   abreTela("telaDetalhe");
-  $("#painel").classList.remove("alto");
+  painelEstado("meio", false);
   preparaMapa();
   const agora = new Date();
   await preparaServico(agora);
@@ -739,7 +808,6 @@ function fechaTela(viaHistorico) {
 }
 window.addEventListener("popstate", () => { if (popsIgnorar > 0) { popsIgnorar--; return; } if (folhaAberta) return fechaFolha(true); if (pilha.length) fechaTela(true); });
 document.querySelectorAll("[data-fecha]").forEach(b => b.onclick = () => fechaTela());
-$("#painelAlca").onclick = () => $("#painel").classList.toggle("alto");
 
 let folhaAberta = null;
 function abreFolha(id) {

@@ -51,22 +51,20 @@ genéricos.
   o que exatamente.
 - Textos do app e commits em português. Interface no estilo Moovit, mobile first.
 
-## Onde paramos (07/12/2026)
-- **App no ar** desde o merge do PR #13 (v0.16.0) em 07/12. A **v0.17.0** está na branch
-  `claude/tender-lamport-wamubp`, num PR novo (ver "Fila").
-- Feito nesta rodada: licença GPLv3; rotas sempre comparando todos os raios + selos "Mais
-  rápida / Menos caminhada / Menos baldeações" + total a pé no cartão; botão de apoio
-  (PIX/QR/link em `dados/apoio.json`, temas de apoiador na confiança); layout de PC no
-  detalhe; GitHub Actions que atualiza o GTFS seg/qui (o criador liberou em 07/12).
-- **Pergunta-guia do criador para toda mudança:** "isso melhora o app pro usuário? em qual
-  perspectiva?" — e, se no meio do caminho aparecer uma ideia melhor, aplicar a melhor.
-  Objetivo central: **"andar menos enquanto viaja mais"**: mostrar sempre a rota otimizada E a
-  de menos caminhada.
+## Onde paramos (10/12/2026)
+- No ar: v0.17.0 + PIX configurado (PRs #14 e #15 mergeados).
+- O criador testou no celular: **"quando busco o trajeto, ele não 'desce' como no Maps para
+  focar"**. Interpretei como o painel do detalhe da rota (que só alternava entre 2 alturas
+  e não arrastava). Feito na **v0.18.0**: painel arrastável com 3 alturas e o mapa
+  reenquadrando no espaço livre. **Confirmar com o criador se era isso** (outra leitura
+  possível: a tela de resultados rolar sozinha até as opções).
+- Pergunta-guia do criador para toda mudança: "isso melhora o app pro usuário? em qual
+  perspectiva?". Objetivo central: **"andar menos enquanto viaja mais"**.
 
 ## Fila de pedidos (07/12/2026)
-1. **Merge do PR da v0.17.0** (criador). Depois: testar no celular
-   (https://mmbrosium.github.io/onibus-curitiba/ — mapa real, instalar, rotas) e me contar.
-   Conferir na aba Actions se "Atualizar dados (GTFS)" roda (dá pra rodar à mão).
+1. **Merge do PR da v0.18.0** (criador) e testar o painel arrastável no celular. Seguir
+   testando: mapa real, instalar, rotas, PIX (ler o QR no app do banco). Conferir na aba
+   Actions se "Atualizar dados (GTFS)" roda (dá pra rodar à mão).
 2. PIX configurado em 07/12 (chave aleatória em `dados/apoio.json`, nome "Onibus Curitiba"). Falta: o criador testar o QR num app de banco; link do Apoia.se se quiser.
 3. Criador manda os e-mails e abre a LAI (URBS e AMEP); anotar na tabela de
    `docs/emails-sistemas.md`.
@@ -93,3 +91,4 @@ genéricos.
   sozinho: ferramentas e IA são o "trator" da fazenda, e a fazenda continua sendo dele);
   licença GPLv3, selos nas rotas, apoio com PIX e temas, layout de PC, atualização automática
   do GTFS (v0.17.0).
+- **10/12:** feedback do celular ("não desce como no Maps") → painel arrastável (v0.18.0).
