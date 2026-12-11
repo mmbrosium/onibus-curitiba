@@ -1,6 +1,6 @@
 # Baixa o GTFS mais recente da URBS e regera os dados do app (dados/).
-# Roda toda segunda e quinta às 06:17 (Brasília) e também à mão: aba Actions → "Atualizar dados (GTFS)" → Run workflow.
-name: Atualizar dados (GTFS)
+# Roda toda segunda e quinta às 06:17 (Brasília) e também à mão: aba Actions → "Atualizar dados (GTFS + GPS)" → Run workflow.
+name: Atualizar dados (GTFS + GPS)
 
 on:
   schedule:
@@ -46,13 +46,41 @@ jobs:
         if: steps.feed.outputs.mudou == 'sim'
         run: python extrator/extrair_rede.py feed dados
 
+      # Tempos reais de viagem a partir do GPS dos ônibus (dados abertos da URBS, sem chave).
+      # Toda segunda, quando o GTFS muda ou quando rodado à mão. Usa os últimos ~8 dias úteis.
+      - name: Hora de atualizar o GPS?
+        id: gps
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ steps.feed.outputs.mudou }}" = "sim" ] || [ "$(date -u +%u)" = "1" ]; then
+            echo "rodar=sim" >> "$GITHUB_OUTPUT"; else echo "rodar=nao" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Baixar GPS dos últimos dias úteis
+        if: steps.gps.outputs.rodar == 'sim'
+        run: |
+          mkdir -p gps
+          # o arquivo do dia X traz as posições do dia X-1: pega os arquivos cujo dia anterior é seg–sex
+          for i in $(seq 0 16); do
+            [ "$(ls gps | wc -l)" -ge 8 ] && break
+            dia=$(date -u -d "-$i day" +%Y_%m_%d); ant=$(date -u -d "-$((i+1)) day" +%u)
+            [ "$ant" -ge 6 ] && continue
+            curl -fsS --retry 2 -o "gps/${dia}_veiculos.json.xz" \
+              "https://dadosabertos.c3sl.ufpr.br/curitibaurbs/${dia}_veiculos.json.xz" || rm -f "gps/${dia}_veiculos.json.xz"
+          done
+          ls -la gps
+
+      - name: Calcular tempos do GPS
+        if: steps.gps.outputs.rodar == 'sim'
+        run: |
+          if [ "$(ls gps | wc -l)" -ge 3 ]; then python extrator/extrair_gps.py dados gps/*.xz
+          else echo "Poucos dias de GPS baixados; mantém os tempos atuais."; fi
+
       - name: Testar o roteador (não publica se quebrar)
-        if: steps.feed.outputs.mudou == 'sim'
+        if: steps.feed.outputs.mudou == 'sim' || steps.gps.outputs.rodar == 'sim'
         run: node testes/roteador.js > /dev/null
 
       - name: Salvar se mudou
         id: salvar
-        if: steps.feed.outputs.mudou == 'sim'
+        if: steps.feed.outputs.mudou == 'sim' || steps.gps.outputs.rodar == 'sim'
         run: |
           if git diff --quiet -- dados && [ -z "$(git ls-files --others --exclude-standard dados)" ]; then
             echo "Dados iguais, nada a fazer."; echo "mudou=nao" >> "$GITHUB_OUTPUT"; exit 0
@@ -60,12 +88,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add dados
-          git commit -m "dados: GTFS atualizado automaticamente ($(date -u +%d/%m/%Y))"
+          git commit -m "dados: atualização automática (GTFS/GPS, $(date -u +%d/%m/%Y))"
           git push
           echo "mudou=sim" >> "$GITHUB_OUTPUT"
 
       - name: Republicar o site
-        if: steps.feed.outputs.mudou == 'sim' && steps.salvar.outputs.mudou == 'sim'
+        if: steps.salvar.outputs.mudou == 'sim'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "O GitHub Pages vai publicar no próximo build."

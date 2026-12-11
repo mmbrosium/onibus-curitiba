@@ -2,6 +2,50 @@
 
 Formato baseado em "Keep a Changelog".
 
+## [0.19.0] — 2026-12-11
+### Adicionado
+- **Tempos reais medidos pelo GPS dos ônibus.** `extrator/extrair_gps.py` lê os arquivos
+  diários de GPS da URBS (dados abertos C3SL/UFPR, sem chave) dos últimos ~8 dias úteis e mede
+  quanto os ônibus levam de verdade entre as paradas, por hora do dia. O roteador continua
+  respeitando o horário oficial nos pontos de regulação e usa o GPS pra distribuir o tempo
+  entre as paradas (e antes/depois delas). Num dia separado pra teste, o erro mediano do tempo
+  de trecho caiu de **16,4% pra 8,6%** (2,5 → 1,4 min no pico). O workflow atualiza isso toda
+  segunda (e quando o GTFS muda).
+- **Chegar até às X**: além de "sair às", dá pra pedir a hora de chegada. O app mostra as
+  opções que chegam a tempo, e o selo "Sai mais tarde" marca a que deixa você sair por último.
+- **Ônibus perto de você** na tela inicial: os pontos mais próximos e quando passa o próximo
+  ônibus de cada linha (atualiza a cada 30 s). Tocar no ponto abre o quadro de partidas.
+- **Guia ao vivo** ("Iniciar" no detalhe da rota): acompanha a viagem pelo GPS do celular (ou
+  pelo relógio) e avisa com vibração e notificação a hora de sair, quando o ônibus está
+  chegando, "desça no próximo ponto" e "desça agora". A tela fica ligada durante o guia.
+- **Favoritos**: estrela nas linhas ("Suas linhas" na tela inicial e no topo da aba Linhas)
+  e "Salvar trajeto" ("Trajetos salvos").
+- **Compartilhar rota por link**: texto com o passo a passo + link que abre o app já com
+  origem, destino e hora.
+- **Caminhada pelas ruas**: os trechos a pé (e a bicicleta) são desenhados pelo caminho de
+  verdade (OSRM do FOSSGIS); "a pé"/"bicicleta" direto mostram distância e tempo pelas ruas.
+- **Mapa novo (OpenFreeMap, vetorial)**: mais limpo, com as linhas de ônibus em destaque,
+  claro ou escuro conforme o aparelho. Se o celular não tiver WebGL, volta pro mapa antigo.
+- **Privacidade e termos** (`privacidade.html`) e **"Algo errado? Avise"** em cada rota e
+  linha (abre um aviso no GitHub já preenchido, sem o seu endereço).
+- Avisos de **feriado** (tabela de domingo) e de **tabela da URBS vencida**.
+- `docs/rmc-e-tempo-real.md`: o que a AMEP publica (~400 PDFs de horário, sem itinerário) e
+  o plano B pra região metropolitana; situação do tempo real.
+### Mudado
+- Acessibilidade: abas com papel de aba pro leitor de tela, resultados anunciados, foco
+  visível no teclado, Esc fecha folhas e telas, respeita "reduzir movimento".
+- Se a localização falha depois do toque em "Ver os ônibus perto de mim", o app explica o
+  motivo em vez de só voltar pro botão.
+
+## [0.18.0] — 2026-12-10
+### Mudado
+- **Detalhe da rota no celular com painel arrastável, como no Maps.** O painel tem três
+  alturas: **baixo** (só o resumo, mapa em foco), **meio** (padrão, mais baixo que antes) e
+  **alto** (passo a passo inteiro). Dá pra arrastar pela alça ou pelo resumo, com embalo do
+  dedo. Tocar na alça sobe um nível, e tocar no mapa com o painel no alto volta pro meio.
+- O mapa ocupa a tela toda e **reenquadra o trajeto no espaço livre** acima do painel a cada
+  mudança de altura. Vale também pro ponto de encontro e pra tela de linha.
+
 ## [0.17.0] — 2026-12-07
 ### Adicionado
 - **Rotas: o app sempre compara tudo.** A busca testa todos os raios de caminhada (de

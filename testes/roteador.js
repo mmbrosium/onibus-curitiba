@@ -4,6 +4,8 @@ const path = require("path"), fs = require("fs");
 const R = require("../js/roteador.js");
 const D = path.join(__dirname, "..", "dados");
 const rede = new R.Rede(JSON.parse(fs.readFileSync(path.join(D, "rede.json"))));
+if (fs.existsSync(path.join(D, "tempos_gps.json")) && !process.env.SEM_GPS)
+  console.log("tempos GPS:", rede.usaTemposGPS(JSON.parse(fs.readFileSync(path.join(D, "tempos_gps.json")))), "percursos");
 rede.usaHorarios(JSON.parse(fs.readFileSync(path.join(D, "horarios_dias_uteis.json"))));
 const hm = x => { x = Math.round(x); return String(Math.floor(x / 60) % 24).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); };
 
@@ -22,6 +24,13 @@ mostra("Bacacheri → Portão", bacacheri, portao, 7 * 60 + 14);
 mostra("Bacacheri → Portão", bacacheri, portao, 7 * 60 + 14, "mais_rapido");
 mostra("Portão → Bacacheri", portao, bacacheri, 18 * 60);
 mostra("Centro → Pinheirinho", { lat: -25.4284, lon: -49.2733 }, { lat: -25.5122, lon: -49.2955 }, 12 * 60);
+
+// chegar até às 08:00 (Bacacheri → Portão)
+{
+  const t = Date.now(), r = rede.planejarChegada(bacacheri, portao, 8 * 60);
+  console.log(`\n== Chegar até 08:00 · Bacacheri → Portão (${Date.now() - t} ms)`);
+  for (const j of r.opcoes) console.log(`${j.selos.length ? "[" + j.selos.join(",") + "] " : ""}sai ${hm(j.saiDeCasa)}, chega ${hm(j.chega)}, ${Math.round(j.dur)} min, andando ${Math.round(j.andar)} min · ${j.linhasChave}`);
+}
 
 // ponto de encontro: Bacacheri (norte) + Pinheirinho (sul) + Campo Comprido (oeste)
 const grupo = [bacacheri, { lat: -25.5122, lon: -49.2955 }, { lat: -25.4440, lon: -49.3460 }];

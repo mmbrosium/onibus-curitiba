@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14171f">
+<title>Privacidade e termos · Ônibus Curitiba</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icones/icone-32.png">
+<style>
+  :root{--bg:#f2f3f5;--card:#fff;--txt:#14171f;--sub:#646b78;--acento:#0e7a55;--linha:#e3e5e9}
+  @media (prefers-color-scheme:dark){:root{--bg:#0f1218;--card:#181c25;--txt:#eef0f3;--sub:#9aa3b2;--acento:#34d399;--linha:#2a303d}}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);line-height:1.55}
+  main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+  .card{background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:4px 18px 14px;margin:14px 0}
+  h1{font-size:1.5rem;margin:8px 0 4px}
+  h2{font-size:1.1rem;margin:18px 0 6px}
+  p,li{font-size:.97rem}
+  .sub{color:var(--sub);font-size:.9rem}
+  a{color:var(--acento)}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--linha);vertical-align:top}
+  .volta{display:inline-block;margin-top:4px;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <a class="volta" href="./">← Voltar pro app</a>
+  <h1>Privacidade e termos de uso</h1>
+  <p class="sub">Ônibus Curitiba · atualizado em dezembro de 2026</p>
+
+  <div class="card">
+    <h2>Resumo em uma frase</h2>
+    <p>Não temos cadastro, não temos servidor com dados seus e não rastreamos ninguém: o que você salva fica <b>só no seu aparelho</b>.</p>
+  </div>
+
+  <div class="card">
+    <h2>O que fica no seu aparelho</h2>
+    <ul>
+      <li>Casa, trabalho, buscas recentes, trajetos e linhas favoritas, pessoas do “Encontro”, tema escolhido.</li>
+      <li>Isso fica guardado no navegador (localStorage). Apagar os dados do site no navegador apaga tudo.</li>
+      <li>Sua <b>localização (GPS)</b> só é usada quando você pede (“perto de mim”, “minha localização”, guia ao vivo) e é processada no próprio aparelho. Não é enviada pra nós.</li>
+    </ul>
+    <h2>O que não fazemos</h2>
+    <ul>
+      <li>Sem conta, sem login, sem anúncio, sem cookies de rastreamento, sem ferramenta de estatística (analytics).</li>
+      <li>Não vendemos nem repassamos dados — até porque não recebemos nenhum.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Serviços de terceiros que o app usa</h2>
+    <p>Pra funcionar, o seu navegador conversa direto com alguns serviços públicos. Eles recebem o seu endereço IP (como qualquer site) e o que está descrito abaixo:</p>
+    <table>
+      <tr><th>Serviço</th><th>Quando</th><th>O que recebe</th></tr>
+      <tr><td>GitHub Pages (hospedagem)</td><td>Ao abrir o app</td><td>Pedido das páginas e dos arquivos de horário</td></tr>
+      <tr><td>OpenFreeMap (mapa)</td><td>Ao ver um mapa</td><td>A região do mapa que está na tela (se o aparelho não abrir esse mapa, usa o do OpenStreetMap)</td></tr>
+      <tr><td>routing.openstreetmap.de (FOSSGIS)</td><td>Ao ver uma rota no mapa</td><td>Os pontos de início e fim de cada trecho a pé ou de bicicleta, pra desenhar o caminho pelas ruas</td></tr>
+      <tr><td>Nominatim / OpenStreetMap</td><td>Ao buscar um endereço que não é ponto de ônibus</td><td>O texto digitado</td></tr>
+      <tr><td>Overpass / OpenStreetMap</td><td>No “Encontro”, ao ver o que tem perto</td><td>A área ao redor do ponto de encontro</td></tr>
+    </table>
+    <p class="sub">Cada um tem sua própria política: <a href="https://docs.github.com/pt/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub</a> · <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://fossgis.de/datenschutzerklaerung/" target="_blank" rel="noopener">FOSSGIS</a>.</p>
+  </div>
+
+  <div class="card">
+    <h2>Termos de uso</h2>
+    <ul>
+      <li><b>Os horários são estimativas.</b> Vêm da tabela oficial da URBS e do histórico de GPS dos ônibus (dados abertos), mas ônibus atrasam, adiantam e mudam de itinerário. Não é tempo real. Use com uma margem.</li>
+      <li>Este app <b>não é da URBS</b> nem da Prefeitura de Curitiba. Informação oficial: <a href="https://www.urbs.curitiba.pr.gov.br/" target="_blank" rel="noopener">urbs.curitiba.pr.gov.br</a> e central 156.</li>
+      <li>É gratuito, sem garantia de funcionamento ou de exatidão, e oferecido “como está”.</li>
+      <li>Caminhadas e o “Encontro” são sugestões: preste atenção no trânsito e no lugar por onde anda.</li>
+      <li>O código é aberto sob a licença <a href="https://github.com/mmbrosium/onibus-curitiba/blob/main/LICENSE" target="_blank" rel="noopener">GPLv3</a>.</li>
+    </ul>
+    <h2>Fontes dos dados</h2>
+    <ul>
+      <li>Horários e itinerários: GTFS da URBS (via <a href="https://github.com/benaytms/urbs-gtfs" target="_blank" rel="noopener">benaytms/urbs-gtfs</a>).</li>
+      <li>Tempos reais medidos: GPS dos ônibus publicado no <a href="https://dadosabertos.c3sl.ufpr.br/curitibaurbs/" target="_blank" rel="noopener">portal de dados abertos (C3SL/UFPR)</a>.</li>
+      <li>Mapa e endereços: © colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Achou um erro? Tem dúvida?</h2>
+    <p>Abra um aviso no <a href="https://github.com/mmbrosium/onibus-curitiba/issues/new" target="_blank" rel="noopener">GitHub do projeto</a> (precisa de conta no GitHub). Dentro do app, “Reportar problema” já preenche as linhas e o horário pra você — nunca o seu endereço.</p>
+  </div>
+</main>
+</body>
+</html>

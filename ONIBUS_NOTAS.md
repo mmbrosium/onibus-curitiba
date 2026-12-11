@@ -51,31 +51,30 @@ genéricos.
   o que exatamente.
 - Textos do app e commits em português. Interface no estilo Moovit, mobile first.
 
-## Onde paramos (07/12/2026)
-- **App no ar** desde o merge do PR #13 (v0.16.0) em 07/12. A **v0.17.0** está na branch
-  `claude/tender-lamport-wamubp`, num PR novo (ver "Fila").
-- Feito nesta rodada: licença GPLv3; rotas sempre comparando todos os raios + selos "Mais
-  rápida / Menos caminhada / Menos baldeações" + total a pé no cartão; botão de apoio
-  (PIX/QR/link em `dados/apoio.json`, temas de apoiador na confiança); layout de PC no
-  detalhe; GitHub Actions que atualiza o GTFS seg/qui (o criador liberou em 07/12).
-- **Pergunta-guia do criador para toda mudança:** "isso melhora o app pro usuário? em qual
-  perspectiva?" — e, se no meio do caminho aparecer uma ideia melhor, aplicar a melhor.
-  Objetivo central: **"andar menos enquanto viaja mais"**: mostrar sempre a rota otimizada E a
-  de menos caminhada.
+## Onde paramos (11/12/2026)
+- **v0.19.0** pronta no PR (junto com a v0.18.0 do painel arrastável). Pedido do criador:
+  "façamos isso tudo" → tempos reais do GPS, chegar até às X, ônibus perto de você, guia ao
+  vivo, favoritos, compartilhar por link, caminhada pelas ruas, mapa OpenFreeMap,
+  privacidade/termos, reportar problema, avisos de feriado/tabela vencida, acessibilidade,
+  levantamento da RMC e do tempo real (`docs/rmc-e-tempo-real.md`).
+- A atualização automática **funcionou** (11/12: a main recebeu o GTFS novo sozinha).
+- **Ainda confirmar com o criador:** se o "não desce como no Maps" era o painel (feito na
+  v0.18.0) ou outra coisa.
+- Pergunta-guia do criador para toda mudança: "isso melhora o app pro usuário? em qual
+  perspectiva?". Objetivo central: **"andar menos enquanto viaja mais"**.
 
-## Fila de pedidos (07/12/2026)
-1. **Merge do PR da v0.17.0** (criador). Depois: testar no celular
-   (https://mmbrosium.github.io/onibus-curitiba/ — mapa real, instalar, rotas) e me contar.
-   Conferir na aba Actions se "Atualizar dados (GTFS)" roda (dá pra rodar à mão).
-2. PIX configurado em 07/12 (chave aleatória em `dados/apoio.json`, nome "Onibus Curitiba"). Falta: o criador testar o QR num app de banco; link do Apoia.se se quiser.
-3. Criador manda os e-mails e abre a LAI (URBS e AMEP); anotar na tabela de
-   `docs/emails-sistemas.md`.
-4. Histórico de GPS (dados abertos da URBS) → tempos reais por horário (próximo passo de
-   código sugerido: é o que mais melhora as rotas sem depender de ninguém).
-5. Mapa: entender o que "não tá certo" e decidir sobre OpenFreeMap.
-6. Tela inicial de PC (hoje a lista é uma coluna de 640 px; o detalhe já usa a tela toda).
-7. Backlog do `CLAUDE.md` (categorias das linhas, caminhada rua a rua, RMC/AMEP, tempo real,
-   Encontro "chegar até às X").
+## Fila de pedidos (11/12/2026)
+1. **Merge do PR** (criador) e testar no celular: guia ao vivo numa viagem de verdade (os
+   avisos de "desça no próximo ponto" e a vibração), "perto de mim", "chegar até", mapa novo,
+   compartilhar link. Testar o PIX no app do banco.
+2. O criador pode mandar prints comparando Moovit, Maps e o nosso app no mesmo trajeto
+   (comparação de uso, não engenharia reversa) → ajustar o que estiver pior.
+3. Link do post do TabNews sobre o feed socket.io (pra avaliar se é público e permitido).
+4. RMC plano B: começar por **uma** cidade (Araucária ou SJP): PDFs da AMEP → CSV revisado →
+   GTFS; itinerário pelo OpenStreetMap (consulta Overpass numa Action).
+5. E-mails/LAI (URBS e AMEP): o criador manda; anotar em `docs/emails-sistemas.md`.
+6. Ideias: atraso típico por linha/horário (do histórico de GPS); Encontro escolhendo a
+   categoria do lugar; tela inicial de PC com 2 colunas; conferir categorias das linhas.
 
 ## Histórico resumido das conversas
 - **até 02/12:** análise do app antigo, correção de GPS, orientação sobre a chave da URBS,
@@ -93,3 +92,8 @@ genéricos.
   sozinho: ferramentas e IA são o "trator" da fazenda, e a fazenda continua sendo dele);
   licença GPLv3, selos nas rotas, apoio com PIX e temas, layout de PC, atualização automática
   do GTFS (v0.17.0).
+- **10/12:** feedback do celular ("não desce como no Maps") → painel arrastável (v0.18.0).
+- **11/12:** "façamos isso tudo" → v0.19.0 (GPS histórico validado: erro do tempo de trecho
+  16,4% → 8,6%; chegar até às X; perto de você; guia ao vivo; favoritos; compartilhar;
+  caminhada pelas ruas; OpenFreeMap; privacidade; reportar; avisos; acessibilidade;
+  levantamento AMEP/tempo real).

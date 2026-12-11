@@ -1,18 +1,18 @@
 // Service worker do Ônibus Curitiba: deixa o app instalável e funcionando sem internet.
 // Troque VERSAO a cada versão publicada (igual ao #versao do index.html).
-const VERSAO = "v0.17.0";
+const VERSAO = "v0.19.0";
 const CACHE = "oc-" + VERSAO;
 
 // "Casca" do app + dados principais: baixados na instalação.
 const ESSENCIAL = [
-  "./", "index.html", "manifest.webmanifest",
+  "./", "index.html", "privacidade.html", "manifest.webmanifest",
   "css/estilo.css", "js/roteador.js", "js/app.js",
   "libs/leaflet/leaflet.css", "libs/leaflet/leaflet.js",
   "libs/leaflet/images/marker-icon.png", "libs/leaflet/images/marker-icon-2x.png",
   "libs/leaflet/images/marker-shadow.png", "libs/leaflet/images/layers.png",
   "icones/icone-192.png", "icones/icone-32.png",
   "dados/rede.json", "dados/horarios_dias_uteis.json",
-  "dados/horarios_sabado.json", "dados/horarios_domingo.json",
+  "dados/horarios_sabado.json", "dados/horarios_domingo.json", "dados/tempos_gps.json",
 ];
 
 self.addEventListener("install", e => {
