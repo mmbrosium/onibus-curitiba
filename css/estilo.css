@@ -331,3 +331,18 @@ a.btnSec{color:var(--txt);text-decoration:none;width:100%;margin:4px 0 6px}
 .partida.grande .quando{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
 .partida.grande .quando b{font-size:1rem}
 .partida.grande .quando small{font-size:.74rem}
+
+/* favoritos e compartilhar */
+.barraRes{display:flex;gap:8px;padding:10px 16px 0;flex-wrap:wrap}
+.barraRes.det{padding:4px 0 10px}
+.barraRes button{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid var(--linha);background:var(--card);font-size:.86rem;font-weight:600;color:var(--txt)}
+.barraRes button .ic{width:18px;height:18px;color:var(--sub)}
+.barraRes button.on .ic{color:#f5b301}
+.btnFav{margin-left:auto;padding:8px;border-radius:999px}
+.btnFav .ic{width:26px;height:26px;color:var(--sub)}
+.btnFav.on .ic{color:#f5b301}
+.itemLinha .favI{color:#f5b301;width:18px;height:18px}
+.linhasFav{display:flex;gap:8px;overflow-x:auto;padding:8px 16px 4px;scrollbar-width:none}
+.linhasFav button{display:flex;align-items:center;gap:8px;padding:8px 12px 8px 8px;border-radius:12px;background:var(--card);border:1px solid var(--linha);flex:0 0 auto;max-width:220px}
+.linhasFav button span{font-size:.86rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atalho .tx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

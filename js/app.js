@@ -41,6 +41,71 @@ function addRecente(l) {
   LS.set("oc_recentes", r.slice(0, 6));
 }
 
+// linhas favoritas (guarda o código da linha, que não muda quando os dados são regerados)
+const linhasFav = () => LS.get("oc_linhas", []);
+const ehLinhaFav = li => linhasFav().includes(REDE.linhas[li].id);
+function alternaLinhaFav(li) {
+  const id = REDE.linhas[li].id, l = linhasFav();
+  LS.set("oc_linhas", l.includes(id) ? l.filter(x => x !== id) : [id, ...l].slice(0, 20));
+}
+const idxLinha = id => REDE ? REDE.linhas.findIndex(l => l.id === id) : -1;
+
+// trajetos salvos (origem + destino)
+const trajetos = () => LS.get("oc_trajetos", []);
+const mesmoLugar = (a, b) => a && b && Math.abs(a.lat - b.lat) < 1e-4 && Math.abs(a.lon - b.lon) < 1e-4;
+const idxTrajeto = (o, d) => trajetos().findIndex(t => mesmoLugar(t.o, o) && mesmoLugar(t.d, d));
+function alternaTrajeto(o, d) {
+  const t = trajetos(), i = idxTrajeto(o, d);
+  if (i >= 0) t.splice(i, 1);
+  else t.unshift({ o: { nome: o.nome, lat: o.lat, lon: o.lon }, d: { nome: d.nome, lat: d.lat, lon: d.lon } });
+  LS.set("oc_trajetos", t.slice(0, 8));
+  return i < 0;
+}
+
+// ---------------------------------------------------------------- link compartilhável
+// ?de=lat,lon,Nome&para=lat,lon,Nome[&h=HHMM][&c=1]  (c=1: "chegar até")
+const lugarTxt = l => `${l.lat.toFixed(5)},${l.lon.toFixed(5)},${l.nome}`;
+function linkRota(o, d) {
+  const u = new URL(location.href.split(/[?#]/)[0]);
+  u.searchParams.set("de", lugarTxt(o)); u.searchParams.set("para", lugarTxt(d));
+  if (estado.quando) {
+    u.searchParams.set("h", pad2(estado.quando.getHours()) + pad2(estado.quando.getMinutes()));
+    if (estado.chegar) u.searchParams.set("c", "1");
+  }
+  return u.toString();
+}
+function leLink() {
+  const q = new URLSearchParams(location.search);
+  const lugar = v => {
+    const m = /^(-?\d+\.?\d*),(-?\d+\.?\d*),(.*)$/s.exec(v || ""); if (!m) return null;
+    const lat = +m[1], lon = +m[2];
+    if (!(lat > -27 && lat < -24 && lon > -51 && lon < -47)) return null;   // só região de Curitiba
+    return { nome: (m[3] || "Local").slice(0, 80), lat, lon };
+  };
+  const o = lugar(q.get("de")), d = lugar(q.get("para"));
+  if (!o || !d) return false;
+  estado.origem = o; estado.destino = d;
+  const h = /^(\d\d)(\d\d)$/.exec(q.get("h") || "");
+  if (h && +h[1] < 24 && +h[2] < 60) {
+    const q2 = new Date(); q2.setHours(+h[1], +h[2], 0, 0);
+    estado.quando = q2; estado.chegar = q.get("c") === "1";
+  }
+  history.replaceState(null, "", location.pathname);
+  return true;
+}
+async function compartilha(titulo, txt, url, botao) {
+  try {
+    if (navigator.share) return await navigator.share({ title: titulo, text: txt, url });
+    await navigator.clipboard.writeText(txt + "\n" + url);
+    if (botao) { const t = botao.querySelector("span"); const a = t.textContent; t.textContent = "Link copiado!"; setTimeout(() => t.textContent = a, 2000); }
+  } catch (e) { /* cancelou */ }
+}
+function textoRota(j, o, d) {
+  const on = j.pernas.filter(p => p.tipo === "onibus");
+  const passos = on.map((p, i) => `${i ? "depois " : ""}${REDE.linhas[p.linha].id} ${REDE.linhas[p.linha].nome} em ${nomeP(p.de)} às ${hm(p.sai)}, descer em ${nomeP(p.ate)}`);
+  return `De ${o.nome} até ${d.nome}: sair às ${hm(j.saiDeCasa)}, pegar ${passos.join("; ")}. Chega ~${hm(j.chega)} (${minTxt(j.dur)}).`;
+}
+
 // ---------------------------------------------------------------- dados
 async function carrega() {
   try {
@@ -120,10 +185,20 @@ function mostraInicio() {
   recentes().slice(0, 4).forEach((r, i) => {
     h += `<button class="atalho" data-at="r${i}">${ic("recente")}<div class="tx"><b>${esc(r.nome)}</b><span>${esc(r.sub || "")}</span></div></button>`;
   });
-  h += `</div><div class="secao">Ônibus perto de você</div><div id="perto"></div>
+  h += `</div>`;
+  const tjs = trajetos();
+  if (tjs.length) h += `<div class="secao">Trajetos salvos</div><div class="atalhos">` + tjs.map((t, i) =>
+    `<button class="atalho" data-tj="${i}">${ic("estrela")}<div class="tx"><b>${esc(t.o.nome)} → ${esc(t.d.nome)}</b></div>${ic("seta")}</button>`).join("") + `</div>`;
+  const lf = REDE ? linhasFav().map(idxLinha).filter(i => i >= 0) : [];
+  if (lf.length) h += `<div class="secao">Suas linhas</div><div class="linhasFav">${lf.map(i => `<button data-lf="${i}">${chip(i)}<span>${esc(REDE.linhas[i].nome)}</span></button>`).join("")}</div>`;
+  h += `<div class="secao">Ônibus perto de você</div><div id="perto"></div>
     <p class="nota">Rotas com as linhas da URBS, calculadas pela tabela horária oficial. Prioriza ônibus na porta em vez de caminhada longa.</p>`;
   $("#resultados").innerHTML = h;
   pintaPerto();
+  $("#resultados").querySelectorAll("[data-tj]").forEach(b => b.onclick = () => {
+    const t = trajetos()[+b.dataset.tj]; estado.origem = t.o; estado.destino = t.d; salvaEstado(); planeja();
+  });
+  $("#resultados").querySelectorAll("[data-lf]").forEach(b => b.onclick = () => abreLinha(+b.dataset.lf));
   $("#resultados").querySelectorAll("[data-at]").forEach(b => b.onclick = () => {
     const a = b.dataset.at;
     if (a === "ct") { estado.origem = casa; estado.destino = trab; }
@@ -267,8 +342,10 @@ const SELOS = { rapida: ["relogio", "Mais rápida"], andar: ["andar", "Menos cam
 function renderResultados() {
   const { res } = ULTIMO;
   const box = $("#resultados");
-  let h = "";
-  if (ULTIMO.chegar) h += `<div class="avisoHora">${ic("relogio")}<span>Pra chegar até <b>${hm(ULTIMO.t0)}</b>: as opções que deixam você sair mais tarde vêm primeiro.</span></div>`;
+  const salvo = idxTrajeto(estado.origem, estado.destino) >= 0;
+  let h = `<div class="barraRes"><button id="btnSalvaTj" class="${salvo ? "on" : ""}">${ic(salvo ? "estrela" : "estrelaV")}<span>${salvo ? "Trajeto salvo" : "Salvar trajeto"}</span></button>
+    <button id="btnCompRota">${ic("compartilhar")}<span>Compartilhar</span></button></div>`;
+  if (ULTIMO.chegar) h += `<div class="avisoHora">${ic("relogio")}<span>Todas chegam até <b>${hm(ULTIMO.t0)}</b>. A marcada “Sai mais tarde” é a que deixa você sair de casa por último.</span></div>`;
   if (res.opcoes.length) {
     h += `<div class="secao">Ônibus URBS</div>`;
     res.opcoes.forEach((j, i) => {
@@ -290,6 +367,11 @@ function renderResultados() {
     <p class="nota">Tempos com ~ são estimados pela tabela da URBS (não é tempo real). Linhas metropolitanas (Metrocard) ainda não entram. Caminhada e bicicleta são estimativas em linha reta corrigida.</p>`;
   box.innerHTML = h;
   box.querySelectorAll("[data-op]").forEach(b => b.onclick = () => abreRota(res.opcoes[+b.dataset.op]));
+  $("#btnSalvaTj").onclick = () => { alternaTrajeto(estado.origem, estado.destino); renderResultados(); };
+  $("#btnCompRota").onclick = e => {
+    const j = res.opcoes[0], o = estado.origem, d = estado.destino;
+    compartilha("Rota de ônibus", j ? textoRota(j, o, d) : `De ${o.nome} até ${d.nome}`, linkRota(o, d), e.currentTarget);
+  };
   box.querySelectorAll("[data-outro]").forEach(b => b.onclick = () => abreDireto(b.dataset.outro));
 }
 
@@ -573,7 +655,8 @@ function paradasDoTrecho(p) {
 function renderPassos(j, o = estado.origem, d = estado.destino, extraTopo = "") {
   const selo = j.passagens === 1 ? `<span class="selo ok">1 passagem</span>` : `<span class="selo aviso">${j.passagens} passagens</span>`;
   let h = extraTopo + `<div class="resumo"><div class="cTopo"><span class="cDur">${minTxt(j.dur)}</span><span class="cChega">· ${hm(j.saiDeCasa)} → ~${hm(j.chega)}</span><span class="selos">${selo}</span></div>
-    <div class="cadeia">${cadeia(j)}</div></div><ol class="passos">`;
+    <div class="cadeia">${cadeia(j)}</div></div>
+    <div class="barraRes det"><button id="btnCompOp">${ic("compartilhar")}<span>Compartilhar esta rota</span></button></div><ol class="passos">`;
   h += `<li class="passo ponta"><div class="hr">${hm(j.saiDeCasa)}</div><div class="eixo" style="--cor:#14171f"><span class="no"></span></div>
     <div class="ct"><b>${esc(o.nome)}</b><div class="d">Saída</div></div></li>`;
   let nOn = 0;
@@ -622,6 +705,7 @@ function renderPassos(j, o = estado.origem, d = estado.destino, extraTopo = "") 
     <p class="estimado">Horários sem ~ são da tabela oficial da URBS (ponto de regulação). Os com ~ são estimados pela distância e pela velocidade da própria tabela — o ônibus pode adiantar ou atrasar.</p>`;
   $("#painelCorpo").innerHTML = h;
   $("#painelCorpo").scrollTop = 0;
+  $("#btnCompOp").onclick = e => compartilha("Rota de ônibus", textoRota(j, o, d), linkRota(o, d), e.currentTarget);
   const vt = $("#painelCorpo").querySelector("[data-volta-enc]");
   if (vt) vt.onclick = () => abreEncontro(+vt.dataset.voltaEnc, true);
   $("#painelCorpo").querySelectorAll("[data-par]").forEach(b => b.onclick = () => $("#par" + b.dataset.par).classList.toggle("on"));
@@ -826,9 +910,11 @@ function renderLinhas(q) {
   if (!REDE) return;
   const t = norm(q.trim());
   const lst = REDE.linhas.map((l, i) => ({ l, i })).filter(({ l }) => !t || norm(l.id).includes(t) || norm(l.nome).includes(t));
-  $("#listaLinhas").innerHTML = lst.map(({ l, i }) => `<button class="itemLinha" data-l="${i}">${chip(i)}
-    <div class="tx"><b>${esc(l.nome)}</b><span>${esc((REDE.categorias[l.cat] || {}).nome || "")}</span></div>${ic("seta")}</button>`).join("")
-    || `<div class="vazio">Nenhuma linha com “${esc(q)}”.</div>`;
+  const item = ({ l, i }) => `<button class="itemLinha" data-l="${i}">${chip(i)}
+    <div class="tx"><b>${esc(l.nome)}</b><span>${esc((REDE.categorias[l.cat] || {}).nome || "")}</span></div>${ehLinhaFav(i) ? ic("estrela", "ic favI") : ""}${ic("seta")}</button>`;
+  const favs = t ? [] : linhasFav().map(idxLinha).filter(i => i >= 0).map(i => ({ l: REDE.linhas[i], i }));
+  $("#listaLinhas").innerHTML = (favs.length ? `<div class="secao">Suas linhas</div>${favs.map(item).join("")}<div class="secao">Todas</div>` : "") +
+    (lst.map(item).join("") || `<div class="vazio">Nenhuma linha com “${esc(q)}”.</div>`);
   $("#listaLinhas").querySelectorAll("[data-l]").forEach(b => b.onclick = () => abreLinha(+b.dataset.l));
 }
 $("#buscaLinha").addEventListener("input", e => renderLinhas(e.target.value));
@@ -862,7 +948,9 @@ async function abreLinha(li) {
     const base = p.s[p.b];
     const sts = unicos.map(x => `<span class="${prox !== null && x === prox % 1440 ? "prox" : ""}">${hm(x)}</span>`).join("");
     const dep = prox;
-    $("#painelCorpo").innerHTML = `<div class="linhaCab">${chip(li)}<div><b>${esc(L0.nome)}</b><span>${esc((REDE.categorias[L0.cat] || {}).nome || "")}</span></div></div>
+    const fv = ehLinhaFav(li);
+    $("#painelCorpo").innerHTML = `<div class="linhaCab">${chip(li)}<div><b>${esc(L0.nome)}</b><span>${esc((REDE.categorias[L0.cat] || {}).nome || "")}</span></div>
+      <button class="btnFav${fv ? " on" : ""}" id="btnFavL" aria-label="${fv ? "Tirar dos favoritos" : "Favoritar linha"}" aria-pressed="${fv}">${ic(fv ? "estrela" : "estrelaV")}</button></div>
       ${dirs.length > 1 ? `<div class="segm" id="segDir">${dirs.map(d => `<button data-pi="${d}" class="${d === pi ? "on" : ""}">→ ${esc(sentido(d))}</button>`).join("")}</div>` : ""}
       <div class="tit3">Saídas hoje de ${esc(nomeP(base))}</div>
       <div class="saidas">${sts || `<span>sem saídas hoje</span>`}</div>
@@ -872,6 +960,7 @@ async function abreLinha(li) {
       <p class="estimado">Bolinha cheia = ponto de regulação (horário de tabela). As outras têm horário estimado.</p>`;
     const sd = $("#segDir");
     if (sd) sd.querySelectorAll("button").forEach(b => b.onclick = () => mostra(+b.dataset.pi));
+    $("#btnFavL").onclick = () => { alternaLinhaFav(li); mostra(pi); renderLinhas($("#buscaLinha").value); };
   };
   if (dirs.length) mostra(dirs[0]);
 }
@@ -1057,6 +1146,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
 renderEnc(false);
+leLink();
 pintaCampos();
 mostraInicio();
 carrega();
