@@ -57,10 +57,10 @@
     <button class="icBtn" id="btnApoio" aria-label="Apoie o projeto"><svg class="ic"><use href="#i-coracao"/></svg></button>
     <button class="icBtn" id="btnInfo" aria-label="Sobre"><svg class="ic"><use href="#i-info"/></svg></button>
   </div>
-  <nav class="abas" id="abas">
-    <button data-v="rotas" class="on">Rotas</button>
-    <button data-v="encontro">Encontro</button>
-    <button data-v="linhas">Linhas</button>
+  <nav class="abas" id="abas" role="tablist" aria-label="Seções">
+    <button data-v="rotas" class="on" role="tab" aria-selected="true">Rotas</button>
+    <button data-v="encontro" role="tab" aria-selected="false">Encontro</button>
+    <button data-v="linhas" role="tab" aria-selected="false">Linhas</button>
   </nav>
 </header>
 
@@ -81,7 +81,7 @@
         <button class="filtro" id="btnPerfil"><span id="txtPerfil">Menos caminhada</span><svg class="ic sm"><use href="#i-baixo"/></svg></button>
       </div>
     </div>
-    <div class="resultados" id="resultados"></div>
+    <div class="resultados" id="resultados" aria-live="polite"></div>
   </section>
 
   <!-- ENCONTRO -->
@@ -166,9 +166,13 @@
   <p>App feito pra ajudar quem anda de ônibus em Curitiba a perder menos tempo — principalmente esperando no terminal. Sem anúncio, sem cadastro, sem "baixe o app".</p>
   <h3>De onde vêm os horários</h3>
   <p id="infoDados">Tabela horária da URBS (GTFS). Horários marcados com <b>~</b> são estimados entre os pontos de regulação.</p>
-  <p>Ainda não entram: linhas metropolitanas (Metrocard) e tempo real (GPS).</p>
+  <p>Ainda não entram: linhas metropolitanas (Metrocard) e a posição dos ônibus ao vivo.</p>
   <h3>Seus dados</h3>
-  <p>Casa, trabalho e buscas recentes ficam só neste aparelho. A busca de endereço usa o OpenStreetMap (Nominatim).</p>
+  <p>Sem cadastro e sem rastreio. Casa, trabalho, favoritos e buscas ficam só neste aparelho; sua localização é usada só no aparelho. A busca de endereço usa o OpenStreetMap (Nominatim).</p>
+  <p><a href="privacidade.html">Privacidade e termos de uso</a></p>
+  <h3>Achou um erro?</h3>
+  <p>Horário errado, linha que mudou, ponto no lugar errado: avise e ajuda todo mundo. Em cada rota e linha tem “Algo errado? Avise”.</p>
+  <a class="btnSec" id="btnReportar" href="https://github.com/mmbrosium/onibus-curitiba/issues/new" target="_blank" rel="noopener"><svg class="ic"><use href="#i-info"/></svg>Reportar problema</a>
   <h3>Instalar no celular ou no PC</h3>
   <p id="instalaTexto">Dá pra instalar como app (ícone na tela inicial, abre em tela cheia e funciona sem internet com os horários guardados).</p>
   <button class="btnSec" id="btnInstalar" hidden><svg class="ic"><use href="#i-mais"/></svg>Instalar o app</button>

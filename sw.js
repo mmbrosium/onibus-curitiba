@@ -5,7 +5,7 @@ const CACHE = "oc-" + VERSAO;
 
 // "Casca" do app + dados principais: baixados na instalação.
 const ESSENCIAL = [
-  "./", "index.html", "manifest.webmanifest",
+  "./", "index.html", "privacidade.html", "manifest.webmanifest",
   "css/estilo.css", "js/roteador.js", "js/app.js",
   "libs/leaflet/leaflet.css", "libs/leaflet/leaflet.js",
   "libs/leaflet/images/marker-icon.png", "libs/leaflet/images/marker-icon-2x.png",

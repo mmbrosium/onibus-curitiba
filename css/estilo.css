@@ -368,3 +368,10 @@ a.btnSec{color:var(--txt);text-decoration:none;width:100%;margin:4px 0 6px}
 .gBot #gVolta{background:var(--hover);color:var(--txt);padding:8px 13px}
 .gEt{font-size:.8rem;color:var(--sub)}
 .mkEu{width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgba(37,99,235,.25),0 1px 4px rgba(0,0,0,.4)}
+
+/* reportar, avisos do dia, acessibilidade */
+.reportar{display:inline-flex;align-items:center;gap:6px;margin:4px 0 16px;font-size:.86rem;color:var(--sub);text-decoration:underline}
+.avisoDia{background:color-mix(in srgb,var(--alerta) 10%,var(--card))}
+a.btnSec{text-decoration:none;color:inherit}
+:focus-visible{outline:3px solid var(--andar);outline-offset:2px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}

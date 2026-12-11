@@ -106,6 +106,38 @@ function textoRota(j, o, d) {
   return `De ${o.nome} até ${d.nome}: sair às ${hm(j.saiDeCasa)}, pegar ${passos.join("; ")}. Chega ~${hm(j.chega)} (${minTxt(j.dur)}).`;
 }
 
+// ---------------------------------------------------------------- avisos: feriado e dados velhos
+const isoDia = d => `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
+function avisosDia(data) {
+  if (!REDE) return "";
+  const m = REDE.meta, out = [];
+  if ((m.feriados || []).includes(isoDia(data)) && data.getDay() !== 0)
+    out.push(`Feriado: usando a tabela de <b>domingo</b> da URBS. Confira se a sua linha tem tabela especial.`);
+  // a URBS publica a tabela toda semana; se a nossa venceu há mais de 10 dias, avisa
+  if (m.feed_fim) {
+    const fim = new Date(+m.feed_fim.slice(0, 4), +m.feed_fim.slice(4, 6) - 1, +m.feed_fim.slice(6, 8));
+    if ((new Date() - fim) / 864e5 > 10)
+      out.push(`A tabela da URBS que temos venceu em ${fmtData(m.feed_fim)}. Os horários podem ter mudado.`);
+  }
+  return out.map(t => `<div class="avisoHora avisoDia">${ic("info")}<span>${t}</span></div>`).join("");
+}
+
+// ---------------------------------------------------------------- reportar problema
+// abre um aviso no GitHub já preenchido. Só vai o que a pessoa vê na tela (linhas, pontos,
+// horário) — nunca origem/destino, que podem ser o endereço de casa.
+const REPO = "https://github.com/mmbrosium/onibus-curitiba";
+function linkProblema(titulo, detalhes) {
+  const corpo = `**O que aconteceu?**\n\n(escreva aqui: horário errado, linha que não passa mais, ponto no lugar errado…)\n\n` +
+    (detalhes ? `**Rota/linha:**\n${detalhes}\n\n` : "") +
+    `---\nVersão ${$("#versao").textContent} · tabela ${REDE ? fmtData(REDE.meta.feed_inicio) + "–" + fmtData(REDE.meta.feed_fim) : "?"} · ${navigator.userAgent.includes("Mobi") ? "celular" : "computador"}`;
+  return `${REPO}/issues/new?title=${encodeURIComponent(titulo)}&body=${encodeURIComponent(corpo)}`;
+}
+function detalhesRota(j) {
+  return j.pernas.filter(p => p.tipo === "onibus").map(p =>
+    `- ${REDE.linhas[p.linha].id} ${REDE.linhas[p.linha].nome}: ${nomeP(p.de)} ${hm(p.sai)} → ${nomeP(p.ate)} ~${hm(p.chega)}`).join("\n") +
+    `\n- Dia: ${(estado.quando || new Date()).toLocaleDateString("pt-BR")}`;
+}
+
 // ---------------------------------------------------------------- dados
 async function carrega() {
   try {
@@ -260,7 +292,7 @@ async function pintaPerto(pedir = false) {
       : `<div class="partida vaziaP">Sem ônibus na próxima hora</div>`;
     return `<button class="pontoPerto" data-pp="${n}"><div class="ppTopo">${ic(p.tipo === "ponto" ? "pino" : "onibus")}<b>${esc(p.nome)}</b>
       <span>${Math.max(1, Math.round(p.m * 1.3 / 80))} min a pé</span></div>${linhas}</button>`;
-  }).join("") + `<p class="nota">Horários da tabela da URBS${de !== "você" ? `, perto de ${esc(de)}` : ""} (estimados, não é tempo real).</p>`;
+  }).join("") + avisosDia(new Date()) + `<p class="nota">Horários da tabela da URBS${de !== "você" ? `, perto de ${esc(de)}` : ""} (estimados, não é tempo real).</p>`;
   box.querySelectorAll("[data-pp]").forEach(b => b.onclick = () => abrePonto(pts[+b.dataset.pp], ref));
 }
 // atualiza os minutos enquanto a tela inicial está aberta
@@ -345,6 +377,7 @@ function renderResultados() {
   const salvo = idxTrajeto(estado.origem, estado.destino) >= 0;
   let h = `<div class="barraRes"><button id="btnSalvaTj" class="${salvo ? "on" : ""}">${ic(salvo ? "estrela" : "estrelaV")}<span>${salvo ? "Trajeto salvo" : "Salvar trajeto"}</span></button>
     <button id="btnCompRota">${ic("compartilhar")}<span>Compartilhar</span></button></div>`;
+  h += avisosDia(estado.quando || new Date());
   if (ULTIMO.chegar) h += `<div class="avisoHora">${ic("relogio")}<span>Todas chegam até <b>${hm(ULTIMO.t0)}</b>. A marcada “Sai mais tarde” é a que deixa você sair de casa por último.</span></div>`;
   if (res.opcoes.length) {
     h += `<div class="secao">Ônibus URBS</div>`;
@@ -703,7 +736,8 @@ function renderPassos(j, o = estado.origem, d = estado.destino, extraTopo = "") 
   });
   h += `<li class="passo fim"><div class="hr est">~${hm(j.chega)}</div><div class="eixo" style="--cor:var(--acento)"><span class="no"></span></div>
     <div class="ct"><b>${esc(d.nome)}</b><div class="d">Chegada</div></div></li></ol>
-    <p class="estimado">Horários sem ~ são da tabela oficial da URBS (ponto de regulação). Os com ~ são estimados pela distância e pela velocidade da própria tabela — o ônibus pode adiantar ou atrasar.</p>`;
+    <p class="estimado">Horários sem ~ são da tabela oficial da URBS (ponto de regulação). Os com ~ são estimativas (tempo medido pelo GPS dos ônibus nos dias anteriores, ou pela distância) — o ônibus pode adiantar ou atrasar.</p>
+    <a class="reportar" href="${linkProblema("Problema numa rota", detalhesRota(j))}" target="_blank" rel="noopener">${ic("info", "ic sm")}Algo errado nesta rota? Avise</a>`;
   $("#painelCorpo").innerHTML = h;
   $("#painelCorpo").scrollTop = 0;
   $("#btnCompOp").onclick = e => compartilha("Rota de ônibus", textoRota(j, o, d), linkRota(o, d), e.currentTarget);
@@ -959,7 +993,8 @@ async function abreLinha(li) {
       <div class="tit3">Paradas${dep !== null ? ` · próxima viagem (${hm(dep)})` : ""}</div>
       <ol class="paradasLinha" style="--cor:${cor}">${p.s.map((s, i) => `<li class="${p.reg.has(i) ? "reg" : ""}"><span class="bola"></span>${esc(nomeP(s))}
         <span class="h">${dep !== null ? (p.reg.has(i) ? "" : "~") + hm(REDE.horaNa(pi, i, dep)) : ""}</span></li>`).join("")}</ol>
-      <p class="estimado">Bolinha cheia = ponto de regulação (horário de tabela). As outras têm horário estimado.</p>`;
+      <p class="estimado">Bolinha cheia = ponto de regulação (horário de tabela). As outras têm horário estimado.</p>
+      <a class="reportar" href="${linkProblema(`Problema na linha ${L0.id}`, `- Linha ${L0.id} ${L0.nome}, sentido ${sentido(pi)}`)}" target="_blank" rel="noopener">${ic("info", "ic sm")}Algo errado nesta linha? Avise</a>`;
     const sd = $("#segDir");
     if (sd) sd.querySelectorAll("button").forEach(b => b.onclick = () => mostra(+b.dataset.pi));
     $("#btnFavL").onclick = () => { alternaLinhaFav(li); mostra(pi); renderLinhas($("#buscaLinha").value); };
@@ -1147,10 +1182,15 @@ function fechaFolha(viaHistorico) {
   if (!viaHistorico) voltaHist();
 }
 $("#veu").onclick = () => fechaFolha();
+// teclado: Esc fecha a folha aberta ou a tela de cima
+addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (folhaAberta) fechaFolha(); else if (pilha.length) fechaTela();
+});
 
 $("#abas").addEventListener("click", e => {
   const v = e.target.closest("button")?.dataset.v; if (!v) return;
-  document.querySelectorAll("#abas button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  document.querySelectorAll("#abas button").forEach(b => { b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-selected", b.dataset.v === v); });
   document.querySelectorAll(".vista").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
 });
 $("#campoO").onclick = () => abreLugar("origem");
