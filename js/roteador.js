@@ -100,24 +100,42 @@
       });
     }
 
+    // tempos medidos pelo GPS (dados/tempos_gps.json, opcional): perfil por parada × fator da hora
+    usaTemposGPS(tg) {
+      const pid = this.pid; let n = 0;
+      for (const p of this.padroes) {
+        const g = tg && tg.p[`${this.linhas[p.l].id}|${pid[p.s[0]]}|${pid[p.s[p.s.length - 1]]}|${p.s.length}`];
+        p.g = g && g.b.length === p.s.length ? g : null; if (p.g) n++;
+        p.cache = {};
+      }
+      this.gps = tg ? { ...tg.meta, usados: n } : null;
+      return n;
+    }
+
     // minutos desde a partida na âncora-base até a parada idx (estimado)
+    // Entre dois pontos de regulação vale o total da tabela oficial; o jeito de distribuir
+    // esse tempo entre as paradas (e o trecho antes/depois das âncoras) vem do GPS quando
+    // existe, senão da distância ÷ velocidade média da categoria.
     rel(pi, idx, hora) {
       const p = this.padroes[pi], h = ((hora % 24) + 24) % 24;
       const key = h; let tab = p.cache[key];
       if (!tab) {
         tab = new Array(p.s.length);
         const v = this.vel[p.cat] ? this.vel[p.cat][h] : 280;
-        const A = p.a, d = p.d;
+        const A = p.a, d = p.d, G = p.g;
+        // "relógio" ao longo do percurso: minutos (GPS) ou metros ÷ v
+        const x = G ? i => G.b[i] * G.m[h] : i => d[i] / v;
         for (let i = 0; i < p.s.length; i++) {
-          if (i <= A[0][0]) { tab[i] = -(d[A[0][0]] - d[i]) / v; continue; }
+          if (i <= A[0][0]) { tab[i] = -(x(A[0][0]) - x(i)); continue; }
           let k = 0; while (k + 1 < A.length && A[k + 1][0] < i) k++;
           if (k + 1 < A.length) {
             const [ia, ra] = A[k], [ib, rb] = A[k + 1];
-            const f = (d[i] - d[ia]) / Math.max(1, d[ib] - d[ia]);
-            tab[i] = ra[h] + f * (rb[h] - ra[h]);
+            const den = x(ib) - x(ia);
+            const f = den > 0.05 ? (x(i) - x(ia)) / den : (d[i] - d[ia]) / Math.max(1, d[ib] - d[ia]);
+            tab[i] = this.gpsPuro && G ? ra[h] + x(i) - x(ia) : ra[h] + f * (rb[h] - ra[h]);
           } else {
             const [ia, ra] = A[k];
-            tab[i] = ra[h] + (d[i] - d[ia]) / v;
+            tab[i] = ra[h] + x(i) - x(ia);
           }
         }
         p.cache[key] = tab;
@@ -325,14 +343,53 @@
       return resultado;
     }
 
+    // "Chegar até às tL": procura as saídas MAIS TARDE que ainda chegam a tempo.
+    planejarChegada(o, d, tL, opts = {}) {
+      const perfil = PERFIS[opts.perfil] || PERFIS.menos_caminhada;
+      const base = this.planejar(o, d, tL - 120, { ...opts, max: 12 });
+      const resultado = { andar: base.andar, bike: base.bike, opcoes: [], chegada: tL };
+      if (!this.partidas) return resultado;
+      const ok = new Map();
+      const junta = r => r.opcoes.forEach(j => {
+        if (j.chega > tL) return;
+        // mesmo trajeto (mesmos pontos de embarque/desembarque) = "pega a que vier": vale a mais tarde
+        const g = s => this.est[s] >= 0 ? "e" + this.est[s] : "p" + s;
+        const k = j.pernas.filter(x => x.tipo === "onibus").map(x => g(x.de) + ">" + g(x.ate)).join("|"), at = ok.get(k);
+        // mesma combinação de linhas: fica a que sai mais tarde
+        if (!at || j.saiDeCasa > at.saiDeCasa || (j.saiDeCasa === at.saiDeCasa && j.chega < at.chega)) ok.set(k, j);
+      });
+      junta(base);
+      const durs = base.opcoes.map(j => j.dur);
+      if (!durs.length) return resultado;
+      const D = Math.min(...durs);
+      for (const t of [tL - D - 2, tL - D - 7, tL - D - 14, tL - Math.round(D * 1.35) - 5, tL - D - 30]) {
+        if (t > tL - 120) junta(this.planejar(o, d, t, { ...opts, max: 12 }));
+      }
+      let lista = [...ok.values()];
+      // tira as dominadas: outra sai mais tarde (ou igual) andando e trocando menos (ou igual)
+      lista = lista.filter(a => !lista.some(b => b !== a && b.saiDeCasa >= a.saiDeCasa && Math.round(b.andar) <= Math.round(a.andar) &&
+        b.nOnibus <= a.nOnibus && (b.saiDeCasa > a.saiDeCasa || Math.round(b.andar) < Math.round(a.andar) || b.nOnibus < a.nOnibus)));
+      for (const j of lista) {
+        const bald = j.nOnibus - 1;
+        j.custo = (tL - j.saiDeCasa) + (perfil.andar - 1) * j.andar + bald * (j.integrada ? perfil.baldeia : perfil.baldeiaFora);
+        j.selos = []; j.proximas = [];
+      }
+      lista.sort((a, b) => a.custo - b.custo);
+      resultado.opcoes = this._selos(lista, opts.max || 6, true);
+      return resultado;
+    }
+
     // Marca as opções que se destacam e garante que elas entrem na lista final.
-    _selos(lista, max) {
+    // Em "chegar até", a mais rápida é a que deixa sair MAIS TARDE.
+    _selos(lista, max, chegada = false) {
       if (!lista.length) return lista;
       const am = j => Math.round(j.andar);
       const melhor = cmp => lista.reduce((a, b) => (cmp(b, a) < 0 ? b : a));
-      const rapida = melhor((a, b) => a.chega - b.chega || a.dur - b.dur || am(a) - am(b) || a.nOnibus - b.nOnibus);
-      const anda = melhor((a, b) => am(a) - am(b) || a.chega - b.chega);
-      const bald = melhor((a, b) => a.nOnibus - b.nOnibus || a.chega - b.chega);
+      const rapida = chegada
+        ? melhor((a, b) => Math.round(b.saiDeCasa) - Math.round(a.saiDeCasa) || am(a) - am(b) || a.dur - b.dur)
+        : melhor((a, b) => a.chega - b.chega || a.dur - b.dur || am(a) - am(b) || a.nOnibus - b.nOnibus);
+      const anda = melhor((a, b) => am(a) - am(b) || (chegada ? b.saiDeCasa - a.saiDeCasa : a.chega - b.chega));
+      const bald = melhor((a, b) => a.nOnibus - b.nOnibus || (chegada ? b.saiDeCasa - a.saiDeCasa : a.chega - b.chega));
       rapida.selos.push("rapida");
       // só vale o selo se andar de fato menos (2+ min) que a mais rápida
       if (anda === rapida || am(anda) <= am(rapida) - 2) anda.selos.push("andar");
@@ -341,6 +398,50 @@
       const resto = lista.filter(j => !j.selos.length).slice(0, Math.max(0, max - destaque.length));
       const fica = new Set([...destaque, ...resto]);
       return lista.filter(j => fica.has(j));
+    }
+
+    // ---------------------------------------------------------- perto de mim / quadro de partidas
+    // Paradas perto, juntando as de uma mesma estação (terminal/tubo).
+    pontosPerto(la, lo, raio = 600, max = 6) {
+      const vistos = new Set(), out = [];
+      for (const [s, m] of this.perto(la, lo, raio).sort((a, b) => a[1] - b[1])) {
+        const e = this.est[s], k = e >= 0 ? "e" + e : "p" + s;
+        if (vistos.has(k)) continue;
+        const paradas = e >= 0 ? this._paradasDaEst(e) : [s];
+        if (!paradas.some(x => this.passa[x].length)) continue;
+        vistos.add(k);
+        out.push({ chave: k, paradas, m, nome: e >= 0 ? this.estacoes[e].nome : this.pnome[s],
+          tipo: e >= 0 ? this.estacoes[e].tipo : "ponto", lat: e >= 0 ? this.estacoes[e].lat : this.lat[s], lon: e >= 0 ? this.estacoes[e].lon : this.lon[s] });
+        if (out.length >= max) break;
+      }
+      return out;
+    }
+
+    // Próximos ônibus numa (ou várias) parada(s): por linha + sentido, até `max` horários em `janela` min.
+    partidasNaParada(paradas, t, janela = 60, max = 3) {
+      const grupos = new Map();
+      for (const s of paradas) for (const [pi, i] of this.passa[s]) {
+        const p = this.padroes[pi];
+        if (i >= p.s.length - 1 || !this.partidas || !this.partidas[pi]) continue;  // só desembarque
+        const k = p.l + ">" + p.s[p.s.length - 1];
+        if (!grupos.has(k)) grupos.set(k, { linha: p.l, p: pi, idx: i, para: p.s[p.s.length - 1], horas: [], reg: p.reg && p.reg.has(i) });
+        const g = grupos.get(k);
+        let tt = t;
+        for (let n = 0; n < max + 1; n++) {
+          const dep = this.proxViagem(pi, i, tt);
+          if (dep === null) break;
+          const h = this.horaNa(pi, i, dep);
+          if (h > t + janela) break;
+          g.horas.push(h); tt = h + 0.5;
+        }
+      }
+      const out = [];
+      for (const g of grupos.values()) {
+        g.horas.sort((a, b) => a - b);
+        g.horas = g.horas.filter((h, n) => n === 0 || h - g.horas[n - 1] >= 0.5).slice(0, max);
+        if (g.horas.length) out.push(g);
+      }
+      return out.sort((a, b) => a.horas[0] - b.horas[0]);
     }
 
     // ---------------------------------------------------------- ponto de encontro

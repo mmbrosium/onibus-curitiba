@@ -44,11 +44,14 @@ function addRecente(l) {
 // ---------------------------------------------------------------- dados
 async function carrega() {
   try {
+    const gps = fetch("dados/tempos_gps.json").then(r => r.ok ? r.json() : null).catch(() => null);
     const r = await fetch("dados/rede.json");
     REDE = new Roteador.Rede(await r.json());
-    const m = REDE.meta;
+    const tg = await gps; if (tg) REDE.usaTemposGPS(tg);
+    const m = REDE.meta, G = REDE.gps;
     $("#infoDados").innerHTML = `Tabela horária da URBS (GTFS, válida ${fmtData(m.feed_inicio)}–${fmtData(m.feed_fim)}). ` +
-      `Horários com <b>~</b> são estimados entre os pontos de regulação da tabela.`;
+      `Horários com <b>~</b> são estimados entre os pontos de regulação da tabela` +
+      (G && G.usados ? `, usando o tempo que os ônibus levaram de verdade entre as paradas (GPS da URBS, ${G.dias.length} dias úteis até ${fmtData(G.dias[G.dias.length - 1])}; ${G.usados} de ${G.total_padroes} percursos).` : ".");
     montaIndiceLugares();
     renderLinhas("");
     planeja();
@@ -99,7 +102,7 @@ function pintaCampos() {
   else {
     const hoje = new Date().toDateString() === q.toDateString();
     const dia = hoje ? "" : " · " + q.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
-    $("#txtHora").textContent = `Sair às ${pad2(q.getHours())}:${pad2(q.getMinutes())}${dia}`;
+    $("#txtHora").textContent = `${estado.chegar ? "Chegar até" : "Sair às"} ${pad2(q.getHours())}:${pad2(q.getMinutes())}${dia}`;
   }
 }
 
@@ -117,8 +120,10 @@ function mostraInicio() {
   recentes().slice(0, 4).forEach((r, i) => {
     h += `<button class="atalho" data-at="r${i}">${ic("recente")}<div class="tx"><b>${esc(r.nome)}</b><span>${esc(r.sub || "")}</span></div></button>`;
   });
-  h += `</div><p class="nota">Rotas com as linhas da URBS, calculadas pela tabela horária oficial. Prioriza ônibus na porta em vez de caminhada longa.</p>`;
+  h += `</div><div class="secao">Ônibus perto de você</div><div id="perto"></div>
+    <p class="nota">Rotas com as linhas da URBS, calculadas pela tabela horária oficial. Prioriza ônibus na porta em vez de caminhada longa.</p>`;
   $("#resultados").innerHTML = h;
+  pintaPerto();
   $("#resultados").querySelectorAll("[data-at]").forEach(b => b.onclick = () => {
     const a = b.dataset.at;
     if (a === "ct") { estado.origem = casa; estado.destino = trab; }
@@ -135,6 +140,77 @@ function mostraInicio() {
     salvaEstado(); planeja();
   });
 }
+// ---------------------------------------------------------------- perto de mim (próximos ônibus)
+let POS = null;          // última posição do GPS { lat, lon, t }
+const agoraMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
+const emMin = (h, t) => { const m = Math.round(h - t); return m <= 0 ? "agora" : m >= 60 ? hm(h) : `${m} min`; };
+function pegaPosicao(pedir) {
+  return new Promise(ok => {
+    if (!navigator.geolocation) return ok(null);
+    const vai = () => navigator.geolocation.getCurrentPosition(
+      p => { POS = { lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now() }; ok(POS); },
+      () => ok(null), { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+    if (pedir) return vai();
+    // sem pedir: só usa se a permissão já foi dada antes
+    if (navigator.permissions && navigator.permissions.query)
+      navigator.permissions.query({ name: "geolocation" }).then(r => r.state === "granted" ? vai() : ok(null)).catch(() => ok(null));
+    else ok(null);
+  });
+}
+async function pintaPerto(pedir = false) {
+  const box = $("#perto"); if (!box) return;
+  if (!REDE) { box.innerHTML = `<div class="carregando">Carregando as linhas…</div>`; return; }
+  let ref = POS && Date.now() - POS.t < 120000 ? POS : null;
+  if (!ref) {
+    if (pedir) box.innerHTML = `<div class="carregando">Pegando sua localização…</div>`;
+    ref = await pegaPosicao(pedir);
+  }
+  if (!$("#perto")) return;
+  let de = "você";
+  if (!ref && estado.origem && !estado.origem.gps) { ref = estado.origem; de = estado.origem.nome; }
+  if (!ref) {
+    box.innerHTML = `<button class="btnSec largo" id="btnPerto">${ic("gps")}Ver os ônibus perto de mim</button>
+      <p class="nota">${pedir ? "Não deu pra pegar sua localização. Confira se o GPS está ligado e se o navegador tem permissão — ou digite de onde você sai lá em cima. " : ""}Mostra os pontos mais perto e quando passa o próximo ônibus de cada linha. A localização não sai do aparelho.</p>`;
+    $("#btnPerto").onclick = () => pintaPerto(true);
+    return;
+  }
+  await preparaServico(new Date());
+  const t = agoraMin();
+  const pts = REDE.pontosPerto(ref.lat, ref.lon, 600, 4);
+  if (!pts.length) { box.innerHTML = `<p class="nota">Nenhum ponto de ônibus a menos de 600 m de ${esc(de)}.</p>`; return; }
+  box.innerHTML = pts.map((p, n) => {
+    const ps = REDE.partidasNaParada(p.paradas, t, 60, 2).slice(0, 4);
+    const linhas = ps.length ? ps.map(g => `<div class="partida">${chip(g.linha)}<span class="para">${esc(nomeP(g.para))}</span>
+        <span class="quando"><b>${emMin(g.horas[0], t)}</b>${g.horas[1] ? ` · ${emMin(g.horas[1], t)}` : ""}</span></div>`).join("")
+      : `<div class="partida vaziaP">Sem ônibus na próxima hora</div>`;
+    return `<button class="pontoPerto" data-pp="${n}"><div class="ppTopo">${ic(p.tipo === "ponto" ? "pino" : "onibus")}<b>${esc(p.nome)}</b>
+      <span>${Math.max(1, Math.round(p.m * 1.3 / 80))} min a pé</span></div>${linhas}</button>`;
+  }).join("") + `<p class="nota">Horários da tabela da URBS${de !== "você" ? `, perto de ${esc(de)}` : ""} (estimados, não é tempo real).</p>`;
+  box.querySelectorAll("[data-pp]").forEach(b => b.onclick = () => abrePonto(pts[+b.dataset.pp], ref));
+}
+// atualiza os minutos enquanto a tela inicial está aberta
+setInterval(() => { if ($("#perto") && !document.hidden && !pilha.length) pintaPerto(); }, 30000);
+
+async function abrePonto(p, ref) {
+  abreTela("telaDetalhe");
+  painelEstado("meio", false);
+  preparaMapa();
+  const pts = p.paradas.map(ptP);
+  p.paradas.forEach(s => L.marker(ptP(s), { icon: mkIcone("mkParada"), interactive: false }).addTo(camada));
+  if (ref) { L.marker([ref.lat, ref.lon], { icon: mkIcone("mkPonta o"), interactive: false }).addTo(camada); pts.push([ref.lat, ref.lon]); }
+  enquadra(pts);
+  await preparaServico(new Date());
+  const t = agoraMin();
+  const ps = REDE.partidasNaParada(p.paradas, t, 120, 4);
+  $("#painelCorpo").innerHTML = `<div class="resumo"><div class="cTopo"><span class="encNome grande">${esc(p.nome)}</span></div>
+      <div class="cRodape">${p.tipo === "terminal" ? "Terminal" : p.tipo === "tubo" ? "Estação-tubo" : "Ponto de ônibus"} · ${Math.max(1, Math.round(p.m * 1.3 / 80))} min a pé · ${ps.length} linha(s) nas próximas 2 h</div></div>
+    <div class="quadro">${ps.map(g => `<button class="partida grande" data-li="${g.linha}">${chip(g.linha)}<span class="para"><b>${esc(REDE.linhas[g.linha].nome)}</b>sentido ${esc(nomeP(g.para))}</span>
+      <span class="quando"><b>${emMin(g.horas[0], t)}</b>${g.horas.slice(1).map(h => `<small>${hm(h)}</small>`).join("")}</span></button>`).join("") || `<p class="nota">Nenhum ônibus nas próximas 2 horas.</p>`}</div>
+    <p class="estimado">Horários pela tabela da URBS (estimados). Toque numa linha pra ver o traçado e todos os horários.</p>`;
+  $("#painelCorpo").scrollTop = 0;
+  $("#painelCorpo").querySelectorAll("[data-li]").forEach(b => b.onclick = () => { fechaTela(); setTimeout(() => abreLinha(+b.dataset.li), 120); });
+}
+
 function salvaEstado() {
   LS.set("oc_origem", estado.origem && !estado.origem.gps ? estado.origem : null);
   LS.set("oc_destino", estado.destino && !estado.destino.gps ? estado.destino : null);
@@ -155,8 +231,10 @@ async function planeja() {
     box.innerHTML = `<div class="vazio">Não consegui carregar os horários. Verifique a conexão.</div>`; return;
   }
   await new Promise(r => setTimeout(r, 30));
-  const res = REDE.planejar(estado.origem, estado.destino, t0, { perfil: estado.perfil });
-  ULTIMO = { res, t0, agora: !estado.quando };
+  const res = estado.quando && estado.chegar
+    ? REDE.planejarChegada(estado.origem, estado.destino, t0, { perfil: estado.perfil })
+    : REDE.planejar(estado.origem, estado.destino, t0, { perfil: estado.perfil });
+  ULTIMO = { res, t0, agora: !estado.quando, chegar: !!(estado.quando && estado.chegar) };
   renderResultados();
 }
 
@@ -190,11 +268,12 @@ function renderResultados() {
   const { res } = ULTIMO;
   const box = $("#resultados");
   let h = "";
+  if (ULTIMO.chegar) h += `<div class="avisoHora">${ic("relogio")}<span>Pra chegar até <b>${hm(ULTIMO.t0)}</b>: as opções que deixam você sair mais tarde vêm primeiro.</span></div>`;
   if (res.opcoes.length) {
     h += `<div class="secao">Ônibus URBS</div>`;
     res.opcoes.forEach((j, i) => {
       const selo = j.passagens === 1 ? `<span class="selo ok">1 passagem</span>` : `<span class="selo aviso">${j.passagens} passagens</span>`;
-      const dest = (j.selos || []).map(k => `<span class="destaque d-${k}">${ic(SELOS[k][0])}${SELOS[k][1]}</span>`).join("");
+      const dest = (j.selos || []).map(k => `<span class="destaque d-${k}">${ic(SELOS[k][0])}${k === "rapida" && ULTIMO && ULTIMO.chegar ? "Sai mais tarde" : SELOS[k][1]}</span>`).join("");
       const ape = Math.round(j.andar);
       h += `<button class="cartao${dest ? " temDestaque" : ""}" data-op="${i}">
         ${dest ? `<div class="destaques">${dest}</div>` : ""}
@@ -203,7 +282,7 @@ function renderResultados() {
         <div class="cRodape">${rodapeCartao(j)}</div></button>`;
     });
   } else {
-    h += `<div class="vazio">${ic("onibus")}<br>Não achei rota de ônibus nesse horário.<br>Tente outro horário ou um ponto mais perto de uma linha.</div>`;
+    h += `<div class="vazio">${ic("onibus")}<br>${ULTIMO.chegar ? `Não achei ônibus que chegue até ${hm(ULTIMO.t0)}.<br>Tente um horário mais tarde.` : "Não achei rota de ônibus nesse horário.<br>Tente outro horário ou um ponto mais perto de uma linha."}</div>`;
   }
   h += `<div class="secao">Outras opções</div>
     <button class="outro" data-outro="andar">${ic("andar")}<div><b>${minTxt(res.andar.min)}</b> <span>a pé · ${(res.andar.m / 1000).toFixed(1)} km</span></div></button>
@@ -604,18 +683,24 @@ async function calculaEnc() {
   const seq = ++encSeq;
   box.innerHTML = `<div class="carregando">Procurando o lugar mais justo pra todo mundo…</div>`;
   const quando = estado.quando || new Date();
-  const t0 = quando.getHours() * 60 + quando.getMinutes();
+  let t0 = quando.getHours() * 60 + quando.getMinutes();
+  const tLimite = estado.quando && estado.chegar ? t0 : null;
   try { await preparaServico(quando); } catch (e) { box.innerHTML = `<div class="vazio">Não consegui carregar os horários.</div>`; return; }
   await new Promise(r => setTimeout(r, 30));
   if (seq !== encSeq) return;
-  const r = REDE.encontro(ps.map(x => x.p), t0, { max: 4 });
+  let r = REDE.encontro(ps.map(x => x.p), tLimite !== null ? tLimite - 90 : t0, { max: 4 });
+  if (tLimite !== null && r.pontos.length) {
+    // "chegar até": todo mundo sai junto, o mais tarde possível pra chegar no melhor ponto a tempo
+    t0 = Math.round(tLimite - Math.min(...r.pontos.map(p => p.pior)) - 10);
+    r = REDE.encontro(ps.map(x => x.p), t0, { max: 4 });
+  }
   if (r.semAcesso.length) {
     const quem = r.semAcesso.map(k => nomePessoa(ps[k].i)).join(", ");
     box.innerHTML = `<div class="vazio">${esc(quem)} está a mais de 900 m de qualquer ponto de ônibus. Escolha um ponto mais perto de uma linha.</div>`;
     return;
   }
   // rota de verdade (a mesma da aba Rotas) de cada pessoa até cada ponto
-  ENC.t0 = t0;
+  ENC.t0 = t0; ENC.limite = tLimite;
   ENC.res = r.pontos.map(pt => {
     const lugar = { nome: pt.nome, sub: pt.tipo === "terminal" ? "Terminal" : pt.tipo === "tubo" ? "Estação-tubo" : "Ponto de ônibus", lat: pt.lat, lon: pt.lon };
     const rotas = ps.map(x => {
@@ -646,7 +731,7 @@ function renderEncResultados() {
     <ul class="encLista">${e.rotas.map(r => `<li>${bolaP(r.i, "sm")}<span class="nomeP">${esc(nomePessoa(r.i))}</span>
       <span class="cadeia mini">${cadeiaMini(r)}</span><span class="tmin">${minTxt(r.dur)}</span></li>`).join("")}</ul>
   </button>`).join("") +
-    `<p class="nota">"Mais justo" = o lugar em que a pessoa que mais demora leva o menor tempo. Tempos contados a partir de ${hm(ENC.t0)}, com a tabela da URBS (estimados).</p>`;
+    `<p class="nota">"Mais justo" = o lugar em que a pessoa que mais demora leva o menor tempo. ${ENC.limite !== null && ENC.limite !== undefined ? `Pra chegar até ${hm(ENC.limite)}: todo mundo saindo às ${hm(ENC.t0)}.` : `Tempos contados a partir de ${hm(ENC.t0)}.`} Horários da tabela da URBS (estimados).</p>`;
   box.querySelectorAll("[data-enc-op]").forEach(b => b.onclick = () => abreEncontro(+b.dataset.encOp));
 }
 
@@ -840,13 +925,14 @@ function pintaHora() {
 }
 $("#btnHora").onclick = () => {
   const q = estado.quando || new Date();
-  modoHora = estado.quando ? "sair" : "agora";
+  modoHora = estado.quando ? (estado.chegar ? "chegar" : "sair") : "agora";
   $("#inData").value = `${q.getFullYear()}-${pad2(q.getMonth() + 1)}-${pad2(q.getDate())}`;
   $("#inHora").value = `${pad2(q.getHours())}:${pad2(q.getMinutes())}`;
   pintaHora(); abreFolha("folhaHora");
 };
 $("#segHora").onclick = e => { const m = e.target.closest("button")?.dataset.m; if (m) { modoHora = m; pintaHora(); } };
 $("#okHora").onclick = () => {
+  estado.chegar = modoHora === "chegar";
   if (modoHora === "agora") estado.quando = null;
   else {
     const [y, mo, d] = ($("#inData").value || "").split("-").map(Number);

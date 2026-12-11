@@ -12,7 +12,7 @@ const ESSENCIAL = [
   "libs/leaflet/images/marker-shadow.png", "libs/leaflet/images/layers.png",
   "icones/icone-192.png", "icones/icone-32.png",
   "dados/rede.json", "dados/horarios_dias_uteis.json",
-  "dados/horarios_sabado.json", "dados/horarios_domingo.json",
+  "dados/horarios_sabado.json", "dados/horarios_domingo.json", "dados/tempos_gps.json",
 ];
 
 self.addEventListener("install", e => {
