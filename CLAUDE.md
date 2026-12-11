@@ -35,7 +35,7 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
 - Troncais/ligeirinhos andam em **canaleta** (pouco afetados por trânsito); alimentadoras e
   convencionais sofrem mais. O fator trânsito deve pesar por tipo de linha.
 
-## Estado atual (v0.18.0)
+## Estado atual (v0.19.0)
 - **Roteador A→B funcionando** (modo Somente Papel), estilo Moovit, sem anúncio/Uber/"baixe o app".
   - `extrator/extrair_rede.py` lê o GTFS e gera `dados/rede.json` (paradas, estações, linhas,
     padrões de percurso + modelo de tempo), `dados/horarios_<servico>.json` e
@@ -74,6 +74,15 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
 - **Painel arrastável** (v0.18, celular): `painelEstado('baixo'|'meio'|'alto')`, arrasto por
   pointer events na alça/resumo com projeção do embalo; `enquadra()` usa a altura do painel
   como padding do `fitBounds` (o mapa ocupa a tela toda).
+- **v0.19** — `extrator/extrair_gps.py` (GPS diário da URBS → `dados/tempos_gps.json`: perfil
+  por parada `b` + fator por hora `m`, chave `linha|1ª parada|última|n`; `Rede.usaTemposGPS()`
+  e `rel()` usam o GPS pra distribuir o tempo entre âncoras da tabela; validação com
+  `OC_TRAJETOS=arquivo` no extrator). `planejarChegada()` ("chegar até"), `pontosPerto()` e
+  `partidasNaParada()` ("perto de você"), guia ao vivo (`iniciaGuia`/`atualizaGuia`, etapas
+  ir/bordo/fim), favoritos (`oc_linhas`, `oc_trajetos`), link `?de=lat,lon,nome&para=…&h=HHMM&c=1`,
+  caminhada pelas ruas (`caminhoRua`, OSRM FOSSGIS), mapa vetorial OpenFreeMap
+  (`libs/maplibre`, carregado sob demanda, com fallback raster), `privacidade.html`,
+  `linkProblema()` (issue no GitHub sem origem/destino), `avisosDia()`.
 - **Licença GPLv3.** Layout de PC: detalhe com painel à esquerda e mapa à direita (≥1000 px).
 - Material para os órgãos: `docs/apresentacao.md` (pitch, contrapartidas, roteiro de reunião,
   perguntas/objeções) e `docs/emails-sistemas.md` (passo a passo, e-mails, texto da LAI).
@@ -81,14 +90,15 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
 
 ## Próximos passos
 1. Conferir categorias/cores das linhas com quem conhece (Ligeirinho x Troncal etc.).
-2. Caminho a pé rua a rua (hoje é linha reta ×1,3).
+2. Tempo da caminhada pelo caminho real no roteador (hoje o desenho segue as ruas, mas o
+   tempo ainda é linha reta ×1,3).
 3. Modelo multi-cidade (`cidades/<id>/`), começando por RMC/AMEP (Metrocard) via PDF→GTFS.
    Pedidos de dados enviados/a enviar: `docs/emails-sistemas.md` (tabela de acompanhamento no fim).
-4. Histórico de GPS (dados abertos) → tempos reais por horário.
+4. Do histórico de GPS: atraso típico por linha/horário; fins de semana (hoje só dias úteis).
 5. Tempo real quando a credencial da URBS chegar (`docs/pedido-acesso-dados.md`).
 6. Testar o PIX num app de banco de verdade (chave já configurada).
-7. Encontro: opção "chegar até às X" (hoje é "saindo às"), e escolher categoria do lugar
-   (bar, shopping…) antes de calcular.
+7. Encontro: escolher a categoria do lugar (bar, shopping…) antes de calcular.
+8. RMC: ver `docs/rmc-e-tempo-real.md`.
 
 ## Convenções
 - Textos do app e commits em **português**.

@@ -1,6 +1,6 @@
 // Service worker do Ônibus Curitiba: deixa o app instalável e funcionando sem internet.
 // Troque VERSAO a cada versão publicada (igual ao #versao do index.html).
-const VERSAO = "v0.18.0";
+const VERSAO = "v0.19.0";
 const CACHE = "oc-" + VERSAO;
 
 // "Casca" do app + dados principais: baixados na instalação.
