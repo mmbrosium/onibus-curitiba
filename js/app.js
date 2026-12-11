@@ -551,8 +551,53 @@ $("#lugarInput").addEventListener("keydown", e => { if (e.key === "Enter" && e.t
 
 // ---------------------------------------------------------------- mapa do detalhe
 let mapa = null, camada = null;
+// Mapa base: vetorial do OpenFreeMap (gratuito, sem limite de uso, mais nítido e leve por
+// tela) via MapLibre, carregado só quando um mapa abre. Sem WebGL ou se falhar: OSM raster.
+let VETOR = null;
+function temWebGL() {
+  try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; }
+}
+function carregaVetor() {
+  if (!VETOR) VETOR = (async () => {
+    if (!temWebGL()) throw new Error("sem WebGL");
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "libs/maplibre/maplibre-gl.css"; document.head.appendChild(css);
+    await carregaScript("libs/maplibre/maplibre-gl.js");
+    await carregaScript("libs/maplibre/leaflet-maplibre-gl.js");
+  })();
+  return VETOR;
+}
+const escuro = () => matchMedia("(prefers-color-scheme: dark)").matches;
 function tiles(m) {
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(m);
+  const raster = () => L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(m);
+  const limite = new Promise((_, erro) => setTimeout(() => erro(new Error("demorou")), 8000));
+  Promise.race([carregaVetor(), limite]).then(() => {
+    m._gl = L.maplibreGL({
+      style: `https://tiles.openfreemap.org/styles/${escuro() ? "dark" : "positron"}`,
+      attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+    }).addTo(m);
+  }).catch(raster);
+}
+
+// Caminhada (e bicicleta) pelas ruas: OSRM público do FOSSGIS (routing.openstreetmap.de).
+// Desenha a linha reta na hora e troca pelo caminho de verdade quando chegar.
+const RUAS = new Map();
+function caminhoRua(a, b, modo = "foot") {
+  const k = `${modo}:${a[0].toFixed(5)},${a[1].toFixed(5)};${b[0].toFixed(5)},${b[1].toFixed(5)}`;
+  if (!RUAS.has(k)) {
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 6000);
+    const url = `https://routing.openstreetmap.de/routed-${modo}/route/v1/${modo === "bike" ? "bike" : "foot"}/${a[1]},${a[0]};${b[1]},${b[0]}?overview=full&geometries=geojson`;
+    RUAS.set(k, fetch(url, { signal: ctl.signal }).then(r => r.json()).then(j => {
+      const r = j.routes && j.routes[0]; if (!r) return null;
+      return { pts: r.geometry.coordinates.map(([lo, la]) => [la, lo]), m: r.distance, s: r.duration };
+    }).catch(() => { RUAS.delete(k); return null; }));
+  }
+  return RUAS.get(k);
+}
+function linhaPeRua(a, b, modo = "foot") {
+  const pl = linhaPe([a, b]);
+  if (Roteador.hav(a[0], a[1], b[0], b[1]) < 40) return pl;
+  caminhoRua(a, b, modo).then(c => { if (c && c.pts.length > 1) pl.setLatLngs([a, ...c.pts, b]); });
+  return pl;
 }
 function preparaMapa() {
   if (!mapa) {
@@ -661,8 +706,8 @@ async function desenhaJornada(j, o, d) {
   const todos = [o, d];
   for (let i = 0; i < j.pernas.length; i++) {
     const p = j.pernas[i];
-    if (p.tipo === "andar") linhaPe([p.de === "origem" ? o : ptP(p.de), p.ate === "destino" ? d : ptP(p.ate)]);
-    else if (p.tipo === "baldeacao" && !p.integrada) linhaPe([ptP(p.de), ptP(p.ate)]);
+    if (p.tipo === "andar") linhaPeRua(p.de === "origem" ? o : ptP(p.de), p.ate === "destino" ? d : ptP(p.ate));
+    else if (p.tipo === "baldeacao" && !p.integrada) linhaPeRua(ptP(p.de), ptP(p.ate));
     else if (p.tipo === "onibus") {
       const tr = await tracado(p.linha), cor = corLinha(p.linha);
       for (const t of p.trechos) {
@@ -754,11 +799,22 @@ function abreDireto(modo) {
   const po = [o.lat, o.lon], pd = [d.lat, d.lon];
   L.marker(po, { icon: mkIcone("mkPonta o"), interactive: false }).addTo(camada);
   L.marker(pd, { icon: mkIcone("mkPonta d"), interactive: false }).addTo(camada);
-  linhaPe([po, pd]);
+  const m = modo === "bike" ? "bike" : "foot";
+  linhaPeRua(po, pd, m);
   enquadra([po, pd]);
-  $("#painelCorpo").innerHTML = `<div class="resumo"><div class="cTopo"><span class="cDur">${minTxt(r.min)}</span>
-    <span class="cChega">${modo === "bike" ? "de bicicleta" : "a pé"} · ${(r.m / 1000).toFixed(1)} km</span></div></div>
-    <p class="estimado">Estimativa pela distância em linha reta (+30% pelas ruas). Ainda não traçamos o caminho rua a rua.</p>`;
+  const pinta = (min, km, nota) => {
+    $("#painelCorpo").innerHTML = `<div class="resumo"><div class="cTopo"><span class="cDur">${minTxt(min)}</span>
+      <span class="cChega">${modo === "bike" ? "de bicicleta" : "a pé"} · ${km.toFixed(1)} km</span></div></div><p class="estimado">${nota}</p>`;
+  };
+  pinta(r.min, r.m / 1000, "Calculando o caminho pelas ruas…");
+  caminhoRua(po, pd, m).then(c => {
+    if (!$("#telaDetalhe").classList.contains("on")) return;
+    if (!c) return pinta(r.min, r.m / 1000, "Estimativa pela distância em linha reta (+30% pelas ruas): não consegui o caminho rua a rua agora.");
+    // tempo: o do OSRM, mas no nosso ritmo de caminhada (mais conservador) quando a pé
+    const min = m === "foot" ? Math.max(c.s / 60, c.m / Roteador.ANDAR) : c.s / 60;
+    pinta(min, c.m / 1000, `Caminho pelas ruas (OpenStreetMap). ${m === "bike" ? "Prefira ciclovias e cuidado no trânsito." : "Tempo num ritmo tranquilo de caminhada."}`);
+    if (ultEnquadre) { enquadra(c.pts); }
+  });
 }
 
 // ---------------------------------------------------------------- ponto de encontro
@@ -864,7 +920,7 @@ async function abreEncontro(k, jaAberta) {
   for (const r of e.rotas) {
     const o = [r.pessoa.lat, r.pessoa.lon];
     if (r.j) todos.push(...await desenhaJornada(r.j, o, pt));
-    else { linhaPe([o, pt]); todos.push(o); }
+    else { linhaPeRua(o, pt); todos.push(o); }
   }
   e.rotas.forEach(r => L.marker([r.pessoa.lat, r.pessoa.lon], { interactive: false,
     icon: L.divIcon({ className: "mk", html: bolaP(r.i), iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(camada));
@@ -888,7 +944,7 @@ async function abreEncontro(k, jaAberta) {
     const lugarP = { ...r.pessoa, nome: `${nomePessoa(r.i)} · ${r.pessoa.nome}` };
     if (r.j) abreRota(r.j, lugarP, e.lugar, volta);
     else {
-      preparaMapa(); linhaPe([[r.pessoa.lat, r.pessoa.lon], pt]); enquadra([[r.pessoa.lat, r.pessoa.lon], pt]);
+      preparaMapa(); linhaPeRua([r.pessoa.lat, r.pessoa.lon], pt); enquadra([[r.pessoa.lat, r.pessoa.lon], pt]);
       $("#painelCorpo").innerHTML = volta + `<div class="resumo"><div class="cTopo"><span class="cDur">${minTxt(r.pe)}</span><span class="cChega">a pé até ${esc(e.pt.nome)}</span></div></div>`;
       $("#painelCorpo").querySelector("[data-volta-enc]").onclick = () => abreEncontro(k, true);
     }
