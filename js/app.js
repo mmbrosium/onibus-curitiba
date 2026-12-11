@@ -656,7 +656,8 @@ function renderPassos(j, o = estado.origem, d = estado.destino, extraTopo = "") 
   const selo = j.passagens === 1 ? `<span class="selo ok">1 passagem</span>` : `<span class="selo aviso">${j.passagens} passagens</span>`;
   let h = extraTopo + `<div class="resumo"><div class="cTopo"><span class="cDur">${minTxt(j.dur)}</span><span class="cChega">· ${hm(j.saiDeCasa)} → ~${hm(j.chega)}</span><span class="selos">${selo}</span></div>
     <div class="cadeia">${cadeia(j)}</div></div>
-    <div class="barraRes det"><button id="btnCompOp">${ic("compartilhar")}<span>Compartilhar esta rota</span></button></div><ol class="passos">`;
+    <div class="barraRes det"><button id="btnGuia" class="prim">${ic("navegar")}<span>Iniciar</span></button>
+      <button id="btnCompOp">${ic("compartilhar")}<span>Compartilhar</span></button></div><ol class="passos">`;
   h += `<li class="passo ponta"><div class="hr">${hm(j.saiDeCasa)}</div><div class="eixo" style="--cor:#14171f"><span class="no"></span></div>
     <div class="ct"><b>${esc(o.nome)}</b><div class="d">Saída</div></div></li>`;
   let nOn = 0;
@@ -706,6 +707,7 @@ function renderPassos(j, o = estado.origem, d = estado.destino, extraTopo = "") 
   $("#painelCorpo").innerHTML = h;
   $("#painelCorpo").scrollTop = 0;
   $("#btnCompOp").onclick = e => compartilha("Rota de ônibus", textoRota(j, o, d), linkRota(o, d), e.currentTarget);
+  $("#btnGuia").onclick = () => iniciaGuia(j, o, d);
   const vt = $("#painelCorpo").querySelector("[data-volta-enc]");
   if (vt) vt.onclick = () => abreEncontro(+vt.dataset.voltaEnc, true);
   $("#painelCorpo").querySelectorAll("[data-par]").forEach(b => b.onclick = () => $("#par" + b.dataset.par).classList.toggle("on"));
@@ -965,6 +967,155 @@ async function abreLinha(li) {
   if (dirs.length) mostra(dirs[0]);
 }
 
+// ---------------------------------------------------------------- guia ao vivo
+// Acompanha a viagem em etapas: "ir" (andar até um ponto ou até o destino) e "bordo"
+// (dentro do ônibus). Avança sozinho pelo GPS do celular (ou pelo relógio, sem GPS) e
+// avisa com vibração + notificação. Tudo fica no aparelho; nada é enviado.
+let GUIA = null;
+const distM = (a, b) => Roteador.hav(a[0], a[1], b[0], b[1]);
+function etapasGuia(j, o, d) {
+  const et = [], pernas = j.pernas;
+  pernas.forEach((p, i) => {
+    if (p.tipo === "andar" || p.tipo === "baldeacao") {
+      const prox = pernas[i + 1], bus = prox && prox.tipo === "onibus" ? prox : null;
+      if (p.tipo === "andar" && p.min < 1 && bus) return;          // já está no ponto
+      const alvo = p.ate === "destino" ? [d.lat, d.lon] : ptP(p.ate);
+      et.push({ tipo: "ir", alvo, nome: p.ate === "destino" ? d.nome : nomeP(p.ate), bus });
+    } else if (p.tipo === "onibus") {
+      const ant = et[et.length - 1];
+      if (!ant || ant.tipo !== "ir" || ant.bus !== p) et.push({ tipo: "ir", alvo: ptP(p.de), nome: nomeP(p.de), bus: p, mesmo: !!ant });
+      et.push({ tipo: "bordo", p, par: paradasDoTrecho(p) });
+    }
+  });
+  const ult = et[et.length - 1];
+  if (!ult || ult.tipo !== "ir" || ult.bus) et.push({ tipo: "ir", alvo: [d.lat, d.lon], nome: d.nome, bus: null });
+  et.push({ tipo: "fim" });
+  return et;
+}
+function iniciaGuia(j, o, d) {
+  paraGuia();
+  GUIA = { j, o, d, et: etapasGuia(j, o, d), k: 0, idx: 0, pos: null, prec: 9999, avisos: new Set(), marcador: null };
+  if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+  if (navigator.geolocation) GUIA.watch = navigator.geolocation.watchPosition(
+    p => { if (!GUIA) return; GUIA.pos = [p.coords.latitude, p.coords.longitude]; GUIA.prec = p.coords.accuracy; GUIA.semGps = false; atualizaGuia(); },
+    () => { if (GUIA) { GUIA.semGps = true; atualizaGuia(); } }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+  else GUIA.semGps = true;
+  GUIA.timer = setInterval(atualizaGuia, 15000);
+  pedeTelaLigada();
+  atualizaGuia();
+  painelEstado("baixo");
+}
+function paraGuia() {
+  if (!GUIA) return;
+  if (GUIA.watch != null) navigator.geolocation.clearWatch(GUIA.watch);
+  clearInterval(GUIA.timer);
+  if (GUIA.marcador) GUIA.marcador.remove();
+  if (GUIA.wake) GUIA.wake.release().catch(() => {});
+  GUIA = null;
+}
+async function pedeTelaLigada() {
+  try { if (GUIA && navigator.wakeLock && !document.hidden) GUIA.wake = await navigator.wakeLock.request("screen"); } catch (e) { /* sem suporte */ }
+}
+document.addEventListener("visibilitychange", () => { if (GUIA && !document.hidden) { pedeTelaLigada(); atualizaGuia(); } });
+function avisa(chave, titulo, corpo) {
+  if (!GUIA || GUIA.avisos.has(chave)) return;
+  GUIA.avisos.add(chave);
+  if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
+  GUIA.flash = Date.now();
+  if ("Notification" in window && Notification.permission === "granted" && document.hidden && navigator.serviceWorker)
+    navigator.serviceWorker.ready.then(r => r.showNotification(titulo, { body: corpo, tag: "guia", renotify: true, icon: "icones/icone-192.png" })).catch(() => {});
+}
+// em que parada do trecho o ônibus está: pelo GPS (a mais perto, sem voltar) ou pelo relógio
+function paradaAtual(e, t) {
+  const par = e.par;
+  if (GUIA.pos && GUIA.prec < 150) {
+    let best = -1, bm = 160;
+    for (let i = Math.max(0, GUIA.idx - 1); i < par.length; i++) { const m = distM(GUIA.pos, ptP(par[i].s)); if (m < bm) { bm = m; best = i; } }
+    return Math.max(GUIA.idx, best);
+  }
+  let i = 0; while (i + 1 < par.length && par[i + 1].h <= t) i++;
+  return Math.max(GUIA.idx, i);
+}
+function proxEtapa(idx = 0) { GUIA.k++; GUIA.idx = idx; atualizaGuia(); }
+function atualizaGuia() {
+  if (!GUIA) return;
+  const t = agoraMin(), e = GUIA.et[GUIA.k], bom = GUIA.pos && GUIA.prec < 100;
+  if (GUIA.pos && mapa) {
+    if (!GUIA.marcador) GUIA.marcador = L.marker(GUIA.pos, { icon: mkIcone("mkEu"), interactive: false, zIndexOffset: 1000 }).addTo(mapa);
+    else GUIA.marcador.setLatLng(GUIA.pos);
+    // mapa acompanha a pessoa quando ela sai da parte visível
+    if (!telaLarga() && !mapa.getBounds().pad(-0.2).contains(GUIA.pos)) mapa.panTo(GUIA.pos);
+    else if (telaLarga() && !mapa.getBounds().contains(GUIA.pos)) mapa.panTo(GUIA.pos);
+  }
+  if (e.tipo === "ir") {
+    if (GUIA.k === 0 && t >= GUIA.j.saiDeCasa - 2 && t < GUIA.j.saiDeCasa + 5) avisa("sair", "Hora de sair", `Vá até ${e.nome}.`);
+    if (e.bus) {
+      const falta = e.bus.sai - t;
+      if (falta <= 3 && falta > -2) avisa("bus" + GUIA.k, `O ${REDE.linhas[e.bus.linha].id} passa em ~${Math.max(0, Math.round(falta))} min`, e.nome);
+      // já embarcou: o GPS anda pelas paradas do trajeto, longe do ponto de embarque
+      const bordo = GUIA.et[GUIA.k + 1];
+      if (bom && bordo && bordo.tipo === "bordo") {
+        const par = bordo.par;
+        for (let i = 1; i < Math.min(par.length, 6); i++)
+          if (distM(GUIA.pos, ptP(par[i].s)) < 60 && distM(GUIA.pos, ptP(par[0].s)) > 150) return proxEtapa(i);
+      }
+    } else if (bom && distM(GUIA.pos, e.alvo) < 60) return proxEtapa();
+  } else if (e.tipo === "bordo") {
+    GUIA.idx = paradaAtual(e, t);
+    const faltam = e.par.length - 1 - GUIA.idx, fim = e.par[e.par.length - 1];
+    if (faltam === 1) avisa("desce1-" + GUIA.k, "Desça no próximo ponto", nomeP(fim.s));
+    if (faltam <= 0) {
+      avisa("desce0-" + GUIA.k, "Desça agora", nomeP(fim.s));
+      // já desceu e saiu andando (GPS longe do ponto) ou passou bem da hora → próxima etapa
+      if ((bom && distM(GUIA.pos, ptP(fim.s)) > 80) || (!bom && t > fim.h + 2)) return proxEtapa();
+    }
+  } else if (e.tipo === "fim") avisa("fim", "Você chegou", GUIA.d.nome);
+  pintaGuia();
+}
+function pintaGuia() {
+  const box = $("#painelCorpo"); if (!GUIA || !box || !$("#telaDetalhe").classList.contains("on")) return;
+  const t = agoraMin(), e = GUIA.et[GUIA.k], j = GUIA.j;
+  let ico = "andar", tit = "", sub = "", cor = "var(--andar)";
+  if (e.tipo === "ir") {
+    const m = GUIA.pos ? Math.round(distM(GUIA.pos, e.alvo)) : null;
+    const dist = m === null ? "" : m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1)} km`;
+    if (e.bus) {
+      const L0 = REDE.linhas[e.bus.linha], falta = Math.round(e.bus.sai - t);
+      const quando = falta > 0 ? `passa em <b>~${falta} min</b> (${hm(e.bus.sai)})` : falta > -3 ? `<b>deve estar passando</b>` : `deveria ter passado às ${hm(e.bus.sai)}`;
+      const sent = esc(sentido(e.bus.trechos[e.bus.trechos.length - 1].p));
+      if (GUIA.k === 0 && t < j.saiDeCasa - 0.5) {
+        tit = `Saia em ${Math.round(j.saiDeCasa - t)} min`;
+        sub = `Ande até <b>${esc(e.nome)}</b>${dist ? ` (${dist})` : ""} · o ${esc(L0.id)} passa às ${hm(e.bus.sai)}`;
+      } else if (!e.mesmo && m !== null && m > 60) {
+        tit = `Ande até ${esc(e.nome)}`; sub = `${dist} · o ${esc(L0.id)} ${quando}`;
+      } else {
+        cor = corLinha(e.bus.linha); ico = "onibus";
+        tit = `Pegue o ${esc(L0.id)} ${esc(L0.nome)}`; sub = `${esc(e.nome)} · sentido ${sent} · ${quando}`;
+      }
+    } else { tit = `Ande até ${esc(e.nome)}`; sub = `${dist ? dist + " · " : ""}chegada ~${hm(j.chega)}`; }
+  } else if (e.tipo === "bordo") {
+    const L0 = REDE.linhas[e.p.linha], faltam = e.par.length - 1 - GUIA.idx, fim = e.par[e.par.length - 1];
+    cor = corLinha(e.p.linha); ico = "onibus";
+    tit = faltam <= 0 ? `Desça agora` : faltam === 1 ? `Desça no próximo ponto` : `Desça daqui a ${faltam} paradas`;
+    sub = `${esc(L0.id)} · descida em <b>${esc(nomeP(fim.s))}</b> ~${hm(fim.h)}` + (faltam > 1 ? ` · próxima: ${esc(nomeP(e.par[GUIA.idx + 1].s))}` : "");
+  } else { ico = "check"; cor = "var(--acento)"; tit = "Você chegou!"; sub = esc(GUIA.d.nome); }
+  const aviso = GUIA.semGps ? `<div class="gAviso">Sem GPS: sigo pelo relógio. Toque em “Próximo” quando mudar de etapa.</div>`
+    : !GUIA.pos ? `<div class="gAviso">Procurando sua localização…</div>`
+    : `<div class="gAviso">Deixe o app aberto: ele avisa (vibrando) a hora de sair, de pegar e de descer.</div>`;
+  const flash = GUIA.flash && Date.now() - GUIA.flash < 4000 ? " flash" : "";
+  const html = `<div class="resumo guia${flash}" style="--cor:${cor}" role="status" aria-live="polite">
+    <div class="gTopo"><span class="gIc">${ic(ico)}</span><div class="gTx"><b>${tit}</b><span>${sub}</span></div></div>${aviso}
+    <div class="gBot"><button id="gVolta" ${GUIA.k ? "" : "disabled"} aria-label="Etapa anterior">‹</button>
+      <span class="gEt" aria-label="etapa ${Math.min(GUIA.k + 1, GUIA.et.length - 1)} de ${GUIA.et.length - 1}">${Math.min(GUIA.k + 1, GUIA.et.length - 1)}/${GUIA.et.length - 1}</span>
+      ${e.tipo === "fim" ? "" : `<button id="gProx">Próximo ›</button>`}<button id="gPara" class="sec">${e.tipo === "fim" ? "Fechar" : "Encerrar"}</button></div></div>`;
+  const r = box.querySelector(".resumo"); if (r) r.outerHTML = html; else box.insertAdjacentHTML("afterbegin", html);
+  const bar = box.querySelector(".barraRes.det"); if (bar) bar.hidden = true;
+  $("#gVolta").onclick = () => { if (GUIA.k) { GUIA.k--; GUIA.idx = 0; pintaGuia(); } };
+  if ($("#gProx")) $("#gProx").onclick = () => proxEtapa();
+  $("#gPara").onclick = () => { const { j: jj, o, d } = GUIA; paraGuia(); renderPassos(jj, o, d); painelEstado("meio"); };
+  if (painelAtual === "baixo") painelEstado("baixo", false);
+}
+
 // ---------------------------------------------------------------- telas, folhas, navegação
 const pilha = [];
 let popsIgnorar = 0;  // history.back() feito pelo próprio app não deve fechar outra tela
@@ -977,6 +1128,7 @@ function abreTela(id) {
 }
 function fechaTela(viaHistorico) {
   const id = pilha.pop(); if (!id) return;
+  if (id === "telaDetalhe") paraGuia();
   document.getElementById(id).classList.remove("on");
   if (!viaHistorico) voltaHist();
 }
