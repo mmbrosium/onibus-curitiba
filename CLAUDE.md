@@ -35,7 +35,7 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
 - Troncais/ligeirinhos andam em **canaleta** (pouco afetados por trânsito); alimentadoras e
   convencionais sofrem mais. O fator trânsito deve pesar por tipo de linha.
 
-## Estado atual (v0.19.0)
+## Estado atual (v0.20.0)
 - **Roteador A→B funcionando** (modo Somente Papel), estilo Moovit, sem anúncio/Uber/"baixe o app".
   - `extrator/extrair_rede.py` lê o GTFS e gera `dados/rede.json` (paradas, estações, linhas,
     padrões de percurso + modelo de tempo), `dados/horarios_<servico>.json` e
@@ -81,8 +81,15 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
   `partidasNaParada()` ("perto de você"), guia ao vivo (`iniciaGuia`/`atualizaGuia`, etapas
   ir/bordo/fim), favoritos (`oc_linhas`, `oc_trajetos`), link `?de=lat,lon,nome&para=…&h=HHMM&c=1`,
   caminhada pelas ruas (`caminhoRua`, OSRM FOSSGIS), mapa vetorial OpenFreeMap
-  (`libs/maplibre`, carregado sob demanda, com fallback raster), `privacidade.html`,
+  (`libs/maplibre`, carregado sob demanda), `privacidade.html`,
   `linkProblema()` (issue no GitHub sem origem/destino), `avisosDia()`.
+- **v0.20** — `js/mapa.js`: camada de mapa (`Mapa.cria(el,{centro,zoom})` → `limpa(grupo)`,
+  `linha(pts,{cor,largura,contorno,pontilhado})`, `marca(pt,html,{tam,z,titulo})`,
+  `bolinha`, `enquadra(pts,folga)`, `vai`, `visivel`, `centro`, `rumo`, `norte`, `aoMexer`,
+  `aoGirar`). MapLibre GL nativo (gira/inclina) com reserva Leaflet (sem WebGL). Coordenadas
+  sempre [lat, lon]. `mexido` no app: depois de um gesto, o painel não reenquadra;
+  `#btnBussola` e `#btnEnquadra` em `.mapaBotoes`. O CSS do MapLibre põe `position:relative`
+  no contêiner: `.mapaDet.maplibregl-map{position:absolute}` corrige.
 - **Licença GPLv3.** Layout de PC: detalhe com painel à esquerda e mapa à direita (≥1000 px).
 - Material para os órgãos: `docs/apresentacao.md` (pitch, contrapartidas, roteiro de reunião,
   perguntas/objeções) e `docs/emails-sistemas.md` (passo a passo, e-mails, texto da LAI).

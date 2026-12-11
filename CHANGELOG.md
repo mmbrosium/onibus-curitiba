@@ -2,6 +2,23 @@
 
 Formato baseado em "Keep a Changelog".
 
+## [0.20.0] — 2026-12-11
+### Adicionado
+- **Mapa que gira e inclina**, como no Google Maps: dois dedos pra girar e pra inclinar
+  (no PC, botão direito ou Shift + setas). Quando o mapa está girado aparece a **bússola**:
+  um toque e o norte volta pra cima.
+- **Botão "mostrar a rota inteira"**: aparece depois que você mexe no mapa; um toque
+  reenquadra a rota (no guia ao vivo, centraliza em você).
+### Mudado
+- **O zoom que você deu fica.** Arrastar o painel pra cima ou pra baixo não reenquadra mais
+  o mapa se você já mexeu nele. O app só reenquadra sozinho quando abre uma rota nova ou
+  quando você pede.
+- O guia ao vivo não puxa o mapa pra sua posição enquanto você está explorando o mapa.
+- A rota passa **por baixo dos nomes** de ruas e bairros (dá pra ler o mapa).
+- Por dentro: `js/mapa.js` é uma camada única de mapa. Usa o MapLibre GL (vetorial) e, em
+  aparelho sem WebGL, o Leaflet com o mapa do OpenStreetMap. Sem internet, o mapa fica com
+  fundo liso e a rota continua aparecendo. O Leaflet só é baixado quando precisa.
+
 ## [0.19.0] — 2026-12-11
 ### Adicionado
 - **Tempos reais medidos pelo GPS dos ônibus.** `extrator/extrair_gps.py` lê os arquivos

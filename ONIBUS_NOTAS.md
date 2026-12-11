@@ -51,15 +51,15 @@ genéricos.
   o que exatamente.
 - Textos do app e commits em português. Interface no estilo Moovit, mobile first.
 
-## Onde paramos (11/12/2026)
-- **v0.19.0** pronta no PR (junto com a v0.18.0 do painel arrastável). Pedido do criador:
-  "façamos isso tudo" → tempos reais do GPS, chegar até às X, ônibus perto de você, guia ao
-  vivo, favoritos, compartilhar por link, caminhada pelas ruas, mapa OpenFreeMap,
-  privacidade/termos, reportar problema, avisos de feriado/tabela vencida, acessibilidade,
-  levantamento da RMC e do tempo real (`docs/rmc-e-tempo-real.md`).
-- A atualização automática **funcionou** (11/12: a main recebeu o GTFS novo sozinha).
-- **Ainda confirmar com o criador:** se o "não desce como no Maps" era o painel (feito na
-  v0.18.0) ou outra coisa.
+## Onde paramos (11/12/2026, tarde)
+- v0.19.0 no ar (PR #16 mergeado). O criador testou e pediu: **manter o zoom ao arrastar o
+  painel**, **mapa girável** e **botão do norte**, "como no Maps". Feito na **v0.20.0**
+  (MapLibre nativo via `js/mapa.js`, bússola, "mostrar a rota inteira").
+- Testes feitos no Chromium **emulando iPhone 13** (tela/toque/user agent). Não é o Safari de
+  verdade: o WebKit não está instalado no ambiente. Android: o criador testa no celular dele.
+- O criador vai pedir pra **um amigo testar como usuário** (usando as rotas no dia a dia) e
+  trazer o retorno → usar como base de melhorias.
+- Ainda confirmar: se o "não desce como no Maps" era o painel (v0.18.0).
 - Pergunta-guia do criador para toda mudança: "isso melhora o app pro usuário? em qual
   perspectiva?". Objetivo central: **"andar menos enquanto viaja mais"**.
 
@@ -97,3 +97,5 @@ genéricos.
   16,4% → 8,6%; chegar até às X; perto de você; guia ao vivo; favoritos; compartilhar;
   caminhada pelas ruas; OpenFreeMap; privacidade; reportar; avisos; acessibilidade;
   levantamento AMEP/tempo real).
+- **11/12 (tarde):** zoom mantido ao arrastar o painel, mapa que gira/inclina com bússola e
+  "mostrar a rota inteira" (v0.20.0); teste com iPhone emulado; amigo vai testar como usuário.

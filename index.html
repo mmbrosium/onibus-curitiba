@@ -13,9 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ônibus CWB">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="libs/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/estilo.css">
-<script src="libs/leaflet/leaflet.js"></script>
 </head>
 <body>
 
@@ -42,6 +40,7 @@
   <symbol id="i-grupo" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></symbol>
   <symbol id="i-compartilhar" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a2.99 2.99 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z"/></symbol>
   <symbol id="i-mais" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+  <symbol id="i-enquadra" viewBox="0 0 24 24"><path d="M3 5v4h2V5h4V3H5a2 2 0 0 0-2 2zm2 10H3v4a2 2 0 0 0 2 2h4v-2H5v-4zm14 4h-4v2h4a2 2 0 0 0 2-2v-4h-2v4zm0-16h-4v2h4v4h2V5a2 2 0 0 0-2-2zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></symbol>
   <symbol id="i-navegar" viewBox="0 0 24 24"><path d="M12 2 4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></symbol>
   <symbol id="i-estrela" viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></symbol>
   <symbol id="i-estrelaV" viewBox="0 0 24 24"><path d="m22 9.24-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z"/></symbol>
@@ -132,6 +131,10 @@
 <div class="tela" id="telaDetalhe" role="dialog" aria-modal="true">
   <div id="mapa" class="mapaDet"></div>
   <button class="icBtn flutua" data-fecha aria-label="Voltar"><svg class="ic"><use href="#i-voltar"/></svg></button>
+  <div class="mapaBotoes">
+    <button class="icBtn" id="btnBussola" aria-label="Apontar o mapa pro norte" title="Norte pra cima" hidden><svg class="ic bussola" viewBox="0 0 24 24"><path d="M12 2 16 12h-8z" fill="#e5483b"/><path d="M12 22 8 12h8z" fill="currentColor" opacity=".55"/></svg></button>
+    <button class="icBtn" id="btnEnquadra" aria-label="Mostrar a rota inteira" title="Mostrar a rota inteira" hidden><svg class="ic"><use href="#i-enquadra"/></svg></button>
+  </div>
   <div class="painel" id="painel">
     <button class="painelAlca" id="painelAlca" aria-label="Expandir"><span></span></button>
     <div class="painelCorpo" id="painelCorpo"></div>
@@ -179,7 +182,7 @@
   <h3>Código aberto</h3>
   <p>Gratuito e feito por uma pessoa só, sem fins lucrativos. Qualquer um pode ver, copiar e melhorar o código (licença GPLv3: quem copiar mantém aberto também).</p>
   <button class="btnSec" id="btnApoioSobre"><svg class="ic"><use href="#i-coracao"/></svg>Apoie o projeto</button>
-  <p class="sub"><a href="https://github.com/mmbrosium/onibus-curitiba" target="_blank" rel="noopener">Código no GitHub</a> · <span id="versao">v0.19.0</span></p>
+  <p class="sub"><a href="https://github.com/mmbrosium/onibus-curitiba" target="_blank" rel="noopener">Código no GitHub</a> · <span id="versao">v0.20.0</span></p>
 </div>
 
 <div class="folha" id="folhaApoio" role="dialog" aria-modal="true">
@@ -195,6 +198,7 @@
 </div>
 
 <script src="js/roteador.js"></script>
+<script src="js/mapa.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
