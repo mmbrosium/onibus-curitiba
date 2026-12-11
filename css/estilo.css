@@ -375,3 +375,13 @@ a.btnSec{color:var(--txt);text-decoration:none;width:100%;margin:4px 0 6px}
 a.btnSec{text-decoration:none;color:inherit}
 :focus-visible{outline:3px solid var(--andar);outline-offset:2px;border-radius:6px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* botões do mapa (bússola e enquadrar) */
+.mapaBotoes{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:12px;z-index:500;display:flex;flex-direction:column;gap:10px}
+.mapaBotoes .icBtn{width:44px;height:44px;border-radius:50%;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.25);display:grid;place-items:center;color:var(--txt)}
+.mapaBotoes .icBtn[hidden]{display:none}
+.bussola{transition:transform .15s linear;width:26px;height:26px}
+.mkBola{border-radius:50%;border:2px solid;box-sizing:border-box}
+.maplibregl-popup.balao .maplibregl-popup-content{padding:6px 10px;border-radius:8px;font:600 .85rem system-ui,sans-serif;color:#14171f;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.maplibregl-ctrl-attrib{font-size:10px}
+.mapaDet.maplibregl-map,.mapaCheio.maplibregl-map{position:absolute}  /* o CSS do MapLibre põe relative */

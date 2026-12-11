@@ -150,10 +150,13 @@ async function carrega() {
       `Horários com <b>~</b> são estimados entre os pontos de regulação da tabela` +
       (G && G.usados ? `, usando o tempo que os ônibus levaram de verdade entre as paradas (GPS da URBS, ${G.dias.length} dias úteis até ${fmtData(G.dias[G.dias.length - 1])}; ${G.usados} de ${G.total_padroes} percursos).` : ".");
     montaIndiceLugares();
+    // adianta o carregamento do mapa (MapLibre) enquanto a pessoa ainda está digitando
+    setTimeout(() => (window.requestIdleCallback || setTimeout)(() => Mapa.preCarrega()), 1500);
     renderLinhas("");
     planeja();
     renderEnc(true);
   } catch (e) {
+    console.error(e);
     $("#resultados").innerHTML = `<div class="vazio">Não consegui carregar a rede de ônibus.<br>Abra pelo endereço do GitHub Pages (não pelo arquivo solto).</div>`;
   }
 }
@@ -301,10 +304,10 @@ setInterval(() => { if ($("#perto") && !document.hidden && !pilha.length) pintaP
 async function abrePonto(p, ref) {
   abreTela("telaDetalhe");
   painelEstado("meio", false);
-  preparaMapa();
+  await preparaMapa();
   const pts = p.paradas.map(ptP);
-  p.paradas.forEach(s => L.marker(ptP(s), { icon: mkIcone("mkParada"), interactive: false }).addTo(camada));
-  if (ref) { L.marker([ref.lat, ref.lon], { icon: mkIcone("mkPonta o"), interactive: false }).addTo(camada); pts.push([ref.lat, ref.lon]); }
+  p.paradas.forEach(s => mapa.marca(ptP(s), mkHtml("mkParada")));
+  if (ref) { mapa.marca([ref.lat, ref.lon], mkHtml("mkPonta o")); pts.push([ref.lat, ref.lon]); }
   enquadra(pts);
   await preparaServico(new Date());
   const t = agoraMin();
@@ -529,55 +532,26 @@ function usaGps() {
     { enableHighAccuracy: true, timeout: 12000 });
 }
 let mapaPick = null;
-function abrePick() {
+async function abrePick() {
   abreTela("telaPick");
-  if (!mapaPick) {
-    mapaPick = L.map("mapaPick", { zoomControl: false }).setView(CENTRO, 14);
-    tiles(mapaPick);
-  }
   const ref = estado.origem || estado.destino;
-  setTimeout(() => { mapaPick.invalidateSize(); if (ref) mapaPick.setView([ref.lat, ref.lon], 15); }, 60);
+  if (!mapaPick) mapaPick = await Mapa.cria("mapaPick", { centro: ref ? [ref.lat, ref.lon] : CENTRO, zoom: ref ? 15 : 14 });
+  setTimeout(() => { mapaPick.redimensiona(); if (ref) mapaPick.vai([ref.lat, ref.lon], 15); }, 60);
 }
 $("#pickOk").onclick = () => {
-  const c = mapaPick.getCenter();
-  const perto = REDE ? REDE.perto(c.lat, c.lng, 300)[0] : null;
+  if (!mapaPick) return;
+  const [lat, lon] = mapaPick.centro();
+  const perto = REDE ? REDE.perto(lat, lon, 300)[0] : null;
   const nome = perto ? "Perto de " + REDE.pnome[perto[0]] : "Ponto no mapa";
   fechaTela();
-  defineLugar({ nome, sub: "Escolhido no mapa", lat: c.lat, lon: c.lng });
+  defineLugar({ nome, sub: "Escolhido no mapa", lat, lon });
 };
 let tLugar;
 $("#lugarInput").addEventListener("input", e => { clearTimeout(tLugar); tLugar = setTimeout(() => listaLugar(e.target.value.trim()), 120); });
 $("#lugarInput").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.value.trim().length >= 3) buscaEndereco(e.target.value.trim()); });
 
 // ---------------------------------------------------------------- mapa do detalhe
-let mapa = null, camada = null;
-// Mapa base: vetorial do OpenFreeMap (gratuito, sem limite de uso, mais nítido e leve por
-// tela) via MapLibre, carregado só quando um mapa abre. Sem WebGL ou se falhar: OSM raster.
-let VETOR = null;
-function temWebGL() {
-  try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; }
-}
-function carregaVetor() {
-  if (!VETOR) VETOR = (async () => {
-    if (!temWebGL()) throw new Error("sem WebGL");
-    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "libs/maplibre/maplibre-gl.css"; document.head.appendChild(css);
-    await carregaScript("libs/maplibre/maplibre-gl.js");
-    await carregaScript("libs/maplibre/leaflet-maplibre-gl.js");
-  })();
-  return VETOR;
-}
-const escuro = () => matchMedia("(prefers-color-scheme: dark)").matches;
-function tiles(m) {
-  const raster = () => L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(m);
-  const limite = new Promise((_, erro) => setTimeout(() => erro(new Error("demorou")), 8000));
-  Promise.race([carregaVetor(), limite]).then(() => {
-    m._gl = L.maplibreGL({
-      style: `https://tiles.openfreemap.org/styles/${escuro() ? "dark" : "positron"}`,
-      attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-    }).addTo(m);
-  }).catch(raster);
-}
-
+let mapa = null;
 // Caminhada (e bicicleta) pelas ruas: OSRM público do FOSSGIS (routing.openstreetmap.de).
 // Desenha a linha reta na hora e troca pelo caminho de verdade quando chegar.
 const RUAS = new Map();
@@ -596,38 +570,56 @@ function caminhoRua(a, b, modo = "foot") {
 function linhaPeRua(a, b, modo = "foot") {
   const pl = linhaPe([a, b]);
   if (Roteador.hav(a[0], a[1], b[0], b[1]) < 40) return pl;
-  caminhoRua(a, b, modo).then(c => { if (c && c.pts.length > 1) pl.setLatLngs([a, ...c.pts, b]); });
+  caminhoRua(a, b, modo).then(c => { if (c && c.pts.length > 1) pl.pontos([a, ...c.pts, b]); });
   return pl;
 }
-function preparaMapa() {
+// O mapa (js/mapa.js) é criado na primeira vez que abre. "mexido" = a pessoa deu zoom,
+// arrastou ou girou: aí o app para de reenquadrar sozinho (o painel sobe/desce sem mudar o
+// zoom) até ela tocar em "mostrar a rota inteira" ou abrir outra rota.
+let mexido = false;
+async function preparaMapa() {
   if (!mapa) {
-    mapa = L.map("mapa", { zoomControl: false }).setView(CENTRO, 13);
-    tiles(mapa);
-    camada = L.layerGroup().addTo(mapa);
-    mapa.on("click", () => { if (painelAtual === "alto") painelEstado("meio"); });
+    mapa = await Mapa.cria("mapa", { centro: CENTRO, zoom: 13 });
+    mapa.aoClicar(() => { if (painelAtual === "alto") painelEstado("meio"); });
+    mapa.aoMexer(() => { mexido = true; pintaBotoesMapa(); });
+    mapa.aoGirar(pintaBotoesMapa);
   }
-  camada.clearLayers();
-  setTimeout(() => mapa.invalidateSize(), 50);
+  mapa.limpa(); mapa.limpa("perto");
+  setTimeout(() => mapa.redimensiona(), 50);
 }
-const mkIcone = (cls, style = "") => L.divIcon({ className: "mk", html: `<div class="${cls}" style="${style}"></div>`, iconSize: [18, 18], iconAnchor: [9, 9] });
+const mkHtml = (cls, style = "") => `<div class="${cls}" style="${style}"></div>`;
 const ptP = s => [REDE.lat[s], REDE.lon[s]];
-function linhaOnibus(pts, cor) {
-  L.polyline(pts, { color: "#fff", weight: 9, opacity: .95, lineCap: "round", lineJoin: "round" }).addTo(camada);
-  return L.polyline(pts, { color: cor, weight: 5.5, opacity: 1, lineCap: "round", lineJoin: "round" }).addTo(camada);
+const linhaOnibus = (pts, cor) => mapa.linha(pts, { cor, largura: 5.5, contorno: true });
+const linhaPe = pts => mapa.linha(pts, { cor: "#2563eb", largura: 4, opacidade: .9, pontilhado: true });
+// parte do mapa que fica livre (o painel cobre o pé da tela no celular)
+function folgaMapa() {
+  if (telaLarga()) return { top: 70, left: 24, right: 60, bottom: 20 };
+  // altura FINAL do painel (não a do meio da animação); no "alto" o mapa quase some,
+  // então enquadra como se estivesse no meio
+  const H = $("#telaDetalhe").clientHeight || innerHeight;
+  const p = alturaPainel(painelAtual === "alto" ? "meio" : painelAtual);
+  return { top: 70, left: 24, right: 60, bottom: Math.min(p + 16, H - 170) };
 }
-const linhaPe = pts => L.polyline(pts, { color: "#2563eb", weight: 4, opacity: .9, dashArray: "1,9", lineCap: "round" }).addTo(camada);
 // enquadra o trajeto na parte do mapa que fica visível acima do painel
 let ultEnquadre = null;
 function enquadra(pts) {
-  if (pts) { if (!pts.length) return; ultEnquadre = L.latLngBounds(pts); }
-  if (!ultEnquadre) return;
-  setTimeout(() => {
-    mapa.invalidateSize();
-    const lado = telaLarga();
-    const baixo = lado ? 20 : $("#painel").getBoundingClientRect().height + 16;
-    mapa.fitBounds(ultEnquadre, { paddingTopLeft: [24, 70], paddingBottomRight: [24, baixo], maxZoom: 17 });
-  }, 80);
+  if (pts) { if (!pts.length) return; ultEnquadre = pts; mexido = false; pintaBotoesMapa(); }
+  if (!ultEnquadre || !mapa) return;
+  setTimeout(() => { mapa.redimensiona(); mapa.enquadra(ultEnquadre, folgaMapa(), 17); }, 80);
 }
+// bússola (aparece com o mapa girado/inclinado) e "mostrar a rota inteira" (depois de mexer)
+function pintaBotoesMapa() {
+  if (!mapa) return;
+  const r = mapa.rumo(), girado = Math.abs(r) > 0.5 || mapa.inclinacao() > 0.5;
+  $("#btnBussola").hidden = !girado;
+  $("#btnBussola").querySelector("svg").style.transform = `rotate(${-r}deg)`;
+  $("#btnEnquadra").hidden = !mexido;
+}
+$("#btnBussola").onclick = () => mapa && mapa.norte();
+$("#btnEnquadra").onclick = () => {
+  mexido = false; pintaBotoesMapa();
+  if (GUIA && GUIA.pos) mapa.vai(GUIA.pos, 17, folgaMapa()); else enquadra();
+};
 
 // ---------------------------------------------------------------- painel arrastável (como no Maps)
 // 3 alturas: "baixo" (só o resumo, mapa em foco), "meio" (padrão), "alto" (passo a passo inteiro).
@@ -650,7 +642,7 @@ function painelEstado(est, reenquadra = true) {
   if (telaLarga()) { p.style.height = ""; return; }
   p.style.height = alturaPainel(est) + "px";
   $("#painelAlca").setAttribute("aria-label", est === "alto" ? "Recolher" : "Expandir");
-  if (reenquadra) setTimeout(() => enquadra(), 260);
+  if (reenquadra && !mexido) setTimeout(() => enquadra(), 260);
 }
 (function arrastaPainel() {
   const p = $("#painel"), alca = $("#painelAlca");
@@ -693,10 +685,10 @@ function painelEstado(est, reenquadra = true) {
 async function abreRota(j, lo = estado.origem, ld = estado.destino, extraTopo = "") {
   abreTela("telaDetalhe");
   painelEstado("meio", false);
-  preparaMapa();
+  await preparaMapa();
   const o = [lo.lat, lo.lon], d = [ld.lat, ld.lon];
-  L.marker(o, { icon: mkIcone("mkPonta o"), interactive: false }).addTo(camada);
-  L.marker(d, { icon: mkIcone("mkPonta d"), interactive: false }).addTo(camada);
+  mapa.marca(o, mkHtml("mkPonta o"));
+  mapa.marca(d, mkHtml("mkPonta d"));
   renderPassos(j, lo, ld, extraTopo);
   enquadra(await desenhaJornada(j, o, d));
 }
@@ -715,7 +707,7 @@ async function desenhaJornada(j, o, d) {
         const pts = reg ? reg.shape.slice(reg.si[t.de], reg.si[t.ate] + 1) : REDE.padroes[t.p].s.slice(t.de, t.ate + 1).map(ptP);
         linhaOnibus(pts, cor); todos.push(...pts);
       }
-      [p.de, p.ate].forEach(s => L.marker(ptP(s), { icon: mkIcone("mkParada", `--cor:${cor}`), interactive: false }).addTo(camada));
+      [p.de, p.ate].forEach(s => mapa.marca(ptP(s), mkHtml("mkParada", `--cor:${cor}`), { titulo: nomeP(s) }));
     }
   }
   return todos;
@@ -792,13 +784,13 @@ function renderPassos(j, o = estado.origem, d = estado.destino, extraTopo = "") 
   $("#painelCorpo").querySelectorAll("[data-par]").forEach(b => b.onclick = () => $("#par" + b.dataset.par).classList.toggle("on"));
 }
 
-function abreDireto(modo) {
+async function abreDireto(modo) {
   const o = estado.origem, d = estado.destino, r = ULTIMO.res[modo === "bike" ? "bike" : "andar"];
   abreTela("telaDetalhe");
-  preparaMapa();
+  await preparaMapa();
   const po = [o.lat, o.lon], pd = [d.lat, d.lon];
-  L.marker(po, { icon: mkIcone("mkPonta o"), interactive: false }).addTo(camada);
-  L.marker(pd, { icon: mkIcone("mkPonta d"), interactive: false }).addTo(camada);
+  mapa.marca(po, mkHtml("mkPonta o"));
+  mapa.marca(pd, mkHtml("mkPonta d"));
   const m = modo === "bike" ? "bike" : "foot";
   linhaPeRua(po, pd, m);
   enquadra([po, pd]);
@@ -915,16 +907,15 @@ async function abreEncontro(k, jaAberta) {
   const e = ENC.res[k];
   if (!jaAberta) abreTela("telaDetalhe");
   painelEstado("meio", false);
-  preparaMapa();
+  await preparaMapa();
   const pt = [e.pt.lat, e.pt.lon], todos = [pt];
   for (const r of e.rotas) {
     const o = [r.pessoa.lat, r.pessoa.lon];
     if (r.j) todos.push(...await desenhaJornada(r.j, o, pt));
     else { linhaPeRua(o, pt); todos.push(o); }
   }
-  e.rotas.forEach(r => L.marker([r.pessoa.lat, r.pessoa.lon], { interactive: false,
-    icon: L.divIcon({ className: "mk", html: bolaP(r.i), iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(camada));
-  L.marker(pt, { interactive: false, icon: L.divIcon({ className: "mk", html: `<div class="mkEncontro">${ic("grupo")}</div>`, iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(camada);
+  e.rotas.forEach(r => mapa.marca([r.pessoa.lat, r.pessoa.lon], bolaP(r.i), { tam: 24 }));
+  mapa.marca(pt, `<div class="mkEncontro">${ic("grupo")}</div>`, { tam: 34, z: 5 });
   enquadra(todos);
   $("#painelCorpo").innerHTML = `<div class="resumo"><div class="cTopo"><span class="encNome grande">${esc(e.pt.nome)}</span></div>
       <div class="cRodape">${esc(e.lugar.sub)} · todo mundo chega até <b>~${hm(e.ultimo)}</b></div></div>
@@ -944,7 +935,7 @@ async function abreEncontro(k, jaAberta) {
     const lugarP = { ...r.pessoa, nome: `${nomePessoa(r.i)} · ${r.pessoa.nome}` };
     if (r.j) abreRota(r.j, lugarP, e.lugar, volta);
     else {
-      preparaMapa(); linhaPeRua([r.pessoa.lat, r.pessoa.lon], pt); enquadra([[r.pessoa.lat, r.pessoa.lon], pt]);
+      mapa.limpa(); linhaPeRua([r.pessoa.lat, r.pessoa.lon], pt); enquadra([[r.pessoa.lat, r.pessoa.lon], pt]);
       $("#painelCorpo").innerHTML = volta + `<div class="resumo"><div class="cTopo"><span class="cDur">${minTxt(r.pe)}</span><span class="cChega">a pé até ${esc(e.pt.nome)}</span></div></div>`;
       $("#painelCorpo").querySelector("[data-volta-enc]").onclick = () => abreEncontro(k, true);
     }
@@ -965,7 +956,6 @@ async function compartilhaEnc(e) {
   } catch (err) { /* cancelou */ }
 }
 
-let camadaPerto = null;
 async function buscaPerto(e) {
   const box = $("#pertoLista");
   box.innerHTML = `<div class="carregando">Procurando cafés, restaurantes e shoppings…</div>`;
@@ -988,9 +978,8 @@ async function buscaPerto(e) {
     box.innerHTML = `<p class="nota">Não consegui buscar os lugares agora (o serviço do OpenStreetMap pode estar ocupado). Tente de novo em instantes.</p>`;
     return;
   }
-  if (camadaPerto) camadaPerto.clearLayers(); else camadaPerto = L.layerGroup().addTo(mapa);
-  itens.forEach(x => L.circleMarker([x.lat, x.lon], { radius: 6, color: "#fff", weight: 2, fillColor: "#0e9f6e", fillOpacity: 1 })
-    .bindTooltip(esc(x.nome)).addTo(camadaPerto));
+  mapa.limpa("perto");
+  itens.forEach(x => mapa.bolinha([x.lat, x.lon], { raio: 6, cor: "#fff", fundo: "#0e9f6e", titulo: x.nome }, "perto"));
   box.innerHTML = itens.length ? `<div class="tit3">Perto do ponto</div><ul class="pertoLista">${itens.map(x => `<li>
       <b>${esc(x.nome)}</b><span>${TIPOS_LUGAR[x.tipo] || "Lugar"} · ${Math.max(1, Math.round(x.m * Roteador.SINUOSO / Roteador.ANDAR))} min a pé</span></li>`).join("")}</ul>
       <p class="nota">Lugares do OpenStreetMap — pode faltar algum.</p>`
@@ -1014,7 +1003,7 @@ $("#buscaLinha").addEventListener("input", e => renderLinhas(e.target.value));
 async function abreLinha(li) {
   abreTela("telaDetalhe");
   painelEstado("meio", false);
-  preparaMapa();
+  await preparaMapa();
   const agora = new Date();
   await preparaServico(agora);
   const t = agora.getHours() * 60 + agora.getMinutes();
@@ -1026,13 +1015,12 @@ async function abreLinha(li) {
   const tr = await tracado(li);
   const L0 = REDE.linhas[li], cor = corLinha(li);
   const mostra = pi => {
-    camada.clearLayers();
+    mapa.limpa();
     const p = REDE.padroes[pi];
     const reg = tr.find(x => x.p === pi);
     const pts = reg ? reg.shape : p.s.map(ptP);
     linhaOnibus(pts, cor);
-    p.s.forEach((s, i) => L.circleMarker(ptP(s), { radius: p.reg.has(i) ? 5 : 3.5, color: cor, weight: 2, fillColor: "#fff", fillOpacity: 1 })
-      .bindTooltip(esc(nomeP(s))).addTo(camada));
+    p.s.forEach((s, i) => mapa.bolinha(ptP(s), { raio: p.reg.has(i) ? 5 : 3.5, cor, fundo: "#fff", titulo: nomeP(s) }));
     enquadra(pts);
     const ts = (REDE.partidas[pi] || []).filter(x => x < 1440 + 240);
     const unicos = [...new Set(ts.map(x => x % 1440))].sort((a, b) => a - b);
@@ -1132,11 +1120,10 @@ function atualizaGuia() {
   if (!GUIA) return;
   const t = agoraMin(), e = GUIA.et[GUIA.k], bom = GUIA.pos && GUIA.prec < 100;
   if (GUIA.pos && mapa) {
-    if (!GUIA.marcador) GUIA.marcador = L.marker(GUIA.pos, { icon: mkIcone("mkEu"), interactive: false, zIndexOffset: 1000 }).addTo(mapa);
-    else GUIA.marcador.setLatLng(GUIA.pos);
-    // mapa acompanha a pessoa quando ela sai da parte visível
-    if (!telaLarga() && !mapa.getBounds().pad(-0.2).contains(GUIA.pos)) mapa.panTo(GUIA.pos);
-    else if (telaLarga() && !mapa.getBounds().contains(GUIA.pos)) mapa.panTo(GUIA.pos);
+    if (!GUIA.marcador) GUIA.marcador = mapa.marca(GUIA.pos, mkHtml("mkEu"), { z: 1000 }, "eu");
+    else GUIA.marcador.move(GUIA.pos);
+    // mapa acompanha a pessoa quando ela sai da parte visível (se ela não estiver mexendo no mapa)
+    if (!mexido && !mapa.visivel(GUIA.pos, 60)) mapa.vai(GUIA.pos, null, folgaMapa());
   }
   if (e.tipo === "ir") {
     if (GUIA.k === 0 && t >= GUIA.j.saiDeCasa - 2 && t < GUIA.j.saiDeCasa + 5) avisa("sair", "Hora de sair", `Vá até ${e.nome}.`);
