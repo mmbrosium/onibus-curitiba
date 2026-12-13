@@ -1,4 +1,4 @@
-# CLAUDE.md — contexto do projeto (leia primeiro)
+# CLAUDE.md — contexto do projeto CuritiBus (leia primeiro)
 
 Este arquivo existe pra que **qualquer sessão** (do Claude ou de outra pessoa) pegue o
 projeto do ponto onde parou. Mantenha a seção "Estado atual" e "Próximos passos" em dia

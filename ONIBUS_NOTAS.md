@@ -1,4 +1,4 @@
-# Ônibus Curitiba — anotações para continuar o trabalho
+# CuritiBus — anotações para continuar o trabalho
 
 Este arquivo é o **ponto de partida** para uma sessão nova do Claude (ou qualquer pessoa)
 continuar o projeto sem perder o fio da conversa, mesmo depois de a conversa ser
@@ -42,8 +42,9 @@ genéricos.
   se quiser, se pagar tem coisa exclusiva" (F2P). Hoje tudo é na confiança, no aparelho. Para
   conferir pagamento ou ter algo exclusivo de verdade é preciso servidor e login (LGPD). A GPLv3
   permite vender e cobrar por serviço, mas o código continua aberto.
-- **Nome do app em aberto** (13/12): candidatos CuritiBus, CwbBus/Cwbus, CwbLine, CoreLine.
-  Hoje "Ônibus Curitiba". Não trocar sem o criador decidir.
+- **Nome do app: CuritiBus** (decidido em 13/12; antes "Ônibus Curitiba"). O criador viu que o
+  "Curitiba Já" (app geral da prefeitura) tem transporte, mas copia o Maps; o nosso foca em
+  ônibus. Repositório e endereço do site continuam `onibus-curitiba` por enquanto.
 - **Site + app, celular + PC, tudo interligado.** Hospedado no **GitHub Pages**. O "app" é o
   próprio site instalado (PWA) — feito na v0.16.0.
 - **Dados do usuário só no aparelho (localStorage)** por enquanto. **Login/cadastro fica pra

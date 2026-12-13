@@ -1,6 +1,6 @@
 {
-  "name": "Ônibus Curitiba",
-  "short_name": "Ônibus CWB",
+  "name": "CuritiBus — ônibus de Curitiba",
+  "short_name": "CuritiBus",
   "description": "Rotas de ônibus em Curitiba com menos caminhada e menos espera no terminal. Gratuito, sem anúncio, código aberto.",
   "lang": "pt-BR",
   "start_url": "./",

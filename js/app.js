@@ -1,4 +1,4 @@
-// Ônibus Curitiba — interface (v0.14). A lógica de rota está em js/roteador.js.
+// CuritiBus — interface (v0.14). A lógica de rota está em js/roteador.js.
 "use strict";
 
 const $ = s => document.querySelector(s);
