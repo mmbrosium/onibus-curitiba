@@ -34,7 +34,16 @@ genéricos.
 - **Código aberto, licença GPLv3** (escolhida em 07/12): qualquer um pode fazer *fork* e somar, mantendo aberto.
 - **Doação voluntária, estilo Shattered Pixel Dungeon:** quem apoia ganha só **cosmético**
   (tema de cores, selo de apoiador, nome na página de agradecimento), nunca vantagem de uso.
-  Feito na v0.17 (`dados/apoio.json`); falta a chave PIX/link (chave aleatória, não CPF).
+  Feito na v0.17 (`dados/apoio.json`, chave PIX aleatória configurada). **v0.21: três valores**
+  (pedido de 13/12): R$ 1 = cores por 1 mês (vence no mesmo dia do mês seguinte, com ajuste no
+  fim do mês); R$ 5 = cores especiais + selo, 6 meses; R$ 25 = tudo pra sempre + Dourado +
+  mural. Claro/escuro e texto maior são **grátis** pra todos.
+- **Comercializar depois (ideia do criador, 13/12, não decidido):** "inicialmente gratuito, paga
+  se quiser, se pagar tem coisa exclusiva" (F2P). Hoje tudo é na confiança, no aparelho. Para
+  conferir pagamento ou ter algo exclusivo de verdade é preciso servidor e login (LGPD). A GPLv3
+  permite vender e cobrar por serviço, mas o código continua aberto.
+- **Nome do app em aberto** (13/12): candidatos CuritiBus, CwbBus/Cwbus, CwbLine, CoreLine.
+  Hoje "Ônibus Curitiba". Não trocar sem o criador decidir.
 - **Site + app, celular + PC, tudo interligado.** Hospedado no **GitHub Pages**. O "app" é o
   próprio site instalado (PWA) — feito na v0.16.0.
 - **Dados do usuário só no aparelho (localStorage)** por enquanto. **Login/cadastro fica pra
@@ -51,7 +60,15 @@ genéricos.
   o que exatamente.
 - Textos do app e commits em português. Interface no estilo Moovit, mobile first.
 
-## Onde paramos (11/12/2026, tarde)
+## Onde paramos (13/12/2026)
+- O amigo do criador testou e deu retorno. Pediu: nome do ônibus junto do número; uma tela
+  inicial ("tá meio off"); ida/volta com um botão liga/desliga e uma visão "consolidada";
+  uma aba "Trajetos"; sugestões de ônibus depois de salvar casa e trabalho; acessibilidade
+  para jovens, adultos e idosos, "sem capacitismo"; apoio em 3 valores. Tudo isso entrou na
+  **v0.21.0**.
+- Falta o criador escolher o **nome** do app e testar no celular dele e com o amigo.
+
+## Onde paramos antes (11/12/2026, tarde)
 - v0.19.0 no ar (PR #16 mergeado). O criador testou e pediu: **manter o zoom ao arrastar o
   painel**, **mapa girável** e **botão do norte**, "como no Maps". Feito na **v0.20.0**
   (MapLibre nativo via `js/mapa.js`, bússola, "mostrar a rota inteira").
@@ -97,5 +114,7 @@ genéricos.
   16,4% → 8,6%; chegar até às X; perto de você; guia ao vivo; favoritos; compartilhar;
   caminhada pelas ruas; OpenFreeMap; privacidade; reportar; avisos; acessibilidade;
   levantamento AMEP/tempo real).
+- **13/12:** retorno do amigo → v0.21.0 (aba Início com sugestão casa↔trabalho, nome das
+  linhas, ida/volta, Trajetos, tema claro/escuro e texto maior grátis, apoio R$ 1/5/25).
 - **11/12 (tarde):** zoom mantido ao arrastar o painel, mapa que gira/inclina com bússola e
   "mostrar a rota inteira" (v0.20.0); teste com iPhone emulado; amigo vai testar como usuário.

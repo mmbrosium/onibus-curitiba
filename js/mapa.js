@@ -11,7 +11,8 @@
   function temWebGL() {
     try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; }
   }
-  const escuro = () => matchMedia("(prefers-color-scheme: dark)").matches;
+  // segue a escolha do app (claro/escuro) e, no automático, o aparelho
+  const escuro = () => { const m = document.documentElement.dataset.modo; return m ? m === "escuro" : matchMedia("(prefers-color-scheme: dark)").matches; };
   const ATRIB_GL = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
   // estilo mínimo (sem internet): fundo liso, pra rota continuar aparecendo
   const LISO = () => ({ version: 8, sources: {}, layers: [{ id: "fundo", type: "background", paint: { "background-color": escuro() ? "#1b1f27" : "#eceef1" } }] });
@@ -107,6 +108,7 @@
     }
     centro() { const c = this.m.getCenter(); return [c.lat, c.lng]; }
     redimensiona() { this.m.resize(); }
+    destroi() { this.m.remove(); }
     rumo() { return this.m.getBearing(); }
     inclinacao() { return this.m.getPitch(); }
     norte() { this.m.easeTo({ bearing: 0, pitch: 0, duration: 400 }); }
@@ -153,6 +155,7 @@
     }
     centro() { const c = this.m.getCenter(); return [c.lat, c.lng]; }
     redimensiona() { this.m.invalidateSize(); }
+    destroi() { this.m.remove(); }
     rumo() { return 0; }
     inclinacao() { return 0; }
     norte() {}

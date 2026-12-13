@@ -35,7 +35,7 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
 - Troncais/ligeirinhos andam em **canaleta** (pouco afetados por trânsito); alimentadoras e
   convencionais sofrem mais. O fator trânsito deve pesar por tipo de linha.
 
-## Estado atual (v0.20.0)
+## Estado atual (v0.21.0)
 - **Roteador A→B funcionando** (modo Somente Papel), estilo Moovit, sem anúncio/Uber/"baixe o app".
   - `extrator/extrair_rede.py` lê o GTFS e gera `dados/rede.json` (paradas, estações, linhas,
     padrões de percurso + modelo de tempo), `dados/horarios_<servico>.json` e
@@ -90,6 +90,14 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
   sempre [lat, lon]. `mexido` no app: depois de um gesto, o painel não reenquadra;
   `#btnBussola` e `#btnEnquadra` em `.mapaBotoes`. O CSS do MapLibre põe `position:relative`
   no contêiner: `.mapaDet.maplibregl-map{position:absolute}` corrige.
+- **v0.21** — abas **Início** (`pintaInicio`, `pintaSugestoes`: casa↔trabalho conforme onde a
+  pessoa está; `vaiAba`) · Rotas · **Trajetos** (`data-v="linhas"`) · Encontro. Nome da linha
+  junto do número (`nomesDaRota`, `nome_linha()` no extrator). `abreLinha`: botão Trocar e chave
+  "ver ida e volta juntas" (`oc_idaVolta`). Aparência grátis: `data-modo` (claro/escuro, senão
+  segue o aparelho) e `data-letra` (grande/maior) no `<html>`, aplicados por um script no
+  `<head>` (`oc_modo`, `oc_letra`); `Mapa` lê `data-modo`. Apoio em 3 níveis (`NIVEIS`, `TEMAS`
+  com `nivel`, `SELOS_AP`, `oc_apoio = {nivel, desde, ate}`, `maisMeses`), PIX com valor
+  (campo 54).
 - **Licença GPLv3.** Layout de PC: detalhe com painel à esquerda e mapa à direita (≥1000 px).
 - Material para os órgãos: `docs/apresentacao.md` (pitch, contrapartidas, roteiro de reunião,
   perguntas/objeções) e `docs/emails-sistemas.md` (passo a passo, e-mails, texto da LAI).
