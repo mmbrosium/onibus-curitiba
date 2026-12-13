@@ -81,6 +81,19 @@ genéricos.
 - Pergunta-guia do criador para toda mudança: "isso melhora o app pro usuário? em qual
   perspectiva?". Objetivo central: **"andar menos enquanto viaja mais"**.
 
+## Plano para o CuritiBus dar certo (proposto em 13/12/2026)
+1. **Acertar sempre** (confiança é tudo): testes reais do criador e do amigo por 1–2 semanas;
+   "atraso típico" por linha/horário (GPS histórico); tempo de caminhada pelas ruas no roteador;
+   tempo real quando a URBS liberar.
+2. **Ser encontrado:** domínio próprio (ex.: curitibus.com.br, ver no registro.br); uma página
+   por linha ("horário da linha 213 São João") gerada pelo extrator, pra quem pesquisa no Google;
+   publicar na Play Store empacotando o PWA (TWA); divulgação em r/curitiba, grupos de bairro,
+   centros acadêmicos (UFPR, UTFPR, PUC).
+3. **Medir sem rastrear:** contador de visitas sem cookies (ex.: GoatCounter) — decisão do
+   criador, exige atualizar a privacidade.
+4. **Proteger o nome:** pesquisar e registrar a marca no INPI; MEI se for receber dinheiro.
+5. **Crescer:** RMC/Metrocard (o que os outros não têm), depois o resto.
+
 ## Fila de pedidos (11/12/2026)
 1. **Merge do PR** (criador) e testar no celular: guia ao vivo numa viagem de verdade (os
    avisos de "desça no próximo ponto" e a vibração), "perto de mim", "chegar até", mapa novo,
