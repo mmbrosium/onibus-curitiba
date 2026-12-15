@@ -1,0 +1,54 @@
+# Base de endereços do app (ruas + números do OpenStreetMap), usada na busca de endereço.
+# Roda no dia 3 de cada mês, à mão (Actions → "Atualizar endereços" → Run workflow) e quando o
+# extrator muda num push (pra conferir na hora).
+name: Atualizar endereços
+
+on:
+  schedule:
+    - cron: "41 7 3 * *"   # dia 3, 04:41 em Brasília
+  workflow_dispatch:
+  push:
+    paths:
+      - extrator/extrair_enderecos.py
+      - .github/workflows/atualizar-enderecos.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atualizar-enderecos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  enderecos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gerar base de endereços
+        run: python extrator/extrair_enderecos.py dados
+
+      - name: Conferir (precisa ter milhares de ruas)
+        run: |
+          python - <<'EOF'
+          import json
+          j = json.load(open("dados/enderecos/indice.json", encoding="utf-8"))
+          n = len(j["ruas"])
+          print(n, "ruas")
+          assert n > 5000, "poucas ruas: algo deu errado no download"
+          EOF
+          du -sh dados/enderecos
+
+      - name: Salvar se mudou
+        run: |
+          git add dados/enderecos
+          if git diff --cached --quiet; then echo "Nada mudou."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "dados: base de endereços ($(date -u +%d/%m/%Y))"
+          git push
