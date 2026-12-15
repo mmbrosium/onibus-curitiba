@@ -13,7 +13,8 @@ No app, "Rua X, 1234" vira um ponto assim: se o número existe no mapa, é ele; 
 entre o número conhecido logo abaixo e o logo acima (interpolado e "grudado" na rua).
 
 Uso:
-  python extrator/extrair_enderecos.py dados            (baixa do Overpass)
+  python extrator/extrair_enderecos.py dados recorte.geojsonseq   (recorte do OSM pelo osmium; ver o workflow)
+  python extrator/extrair_enderecos.py dados            (baixa do Overpass; costuma dar timeout)
   python extrator/extrair_enderecos.py dados osm.json   (usa um arquivo já baixado)
 """
 import json
@@ -81,6 +82,41 @@ def baixa():
             print(f"quadrado {i},{j}: {novos} elementos", file=sys.stderr)
             time.sleep(5)
     els += pergunta(CONSULTA_BAIRROS).get("elements", [])
+    return {"elements": els}
+
+
+def de_geojsonseq(arq):
+    """Lê o recorte do OSM exportado pelo osmium (GeoJSON, uma feição por linha) no mesmo
+    formato do Overpass: ruas = way com geometry; números = node; bairros = relation."""
+    els = []
+    with open(arq, encoding="utf-8") as f:
+        for linha in f:
+            linha = linha.strip().lstrip("\x1e")
+            if not linha:
+                continue
+            ft = json.loads(linha)
+            g, t = ft.get("geometry") or {}, ft.get("properties") or {}
+            tipo, cs = g.get("type"), g.get("coordinates")
+            if not cs:
+                continue
+            if t.get("highway") and t.get("name") and tipo in ("LineString", "Polygon"):
+                linha = cs if tipo == "LineString" else cs[0]   # rua fechada (rotatória) vira o contorno
+                els.append({"type": "way", "id": len(els), "tags": t, "geometry": [{"lat": y, "lon": x} for x, y in linha]})
+            elif t.get("boundary") == "administrative" and str(t.get("admin_level")) == "10" and tipo in ("Polygon", "MultiPolygon"):
+                polis = cs if tipo == "MultiPolygon" else [cs]
+                els.append({"type": "relation", "id": len(els), "tags": t, "members": [
+                    {"type": "way", "role": "outer", "geometry": [{"lat": y, "lon": x} for x, y in pol[0]]} for pol in polis]})
+            elif t.get("addr:housenumber") and t.get("addr:street"):
+                if tipo == "Point":
+                    x, y = cs
+                elif tipo in ("Polygon", "MultiPolygon"):
+                    anel = cs[0] if tipo == "Polygon" else cs[0][0]
+                    x, y = sum(p[0] for p in anel) / len(anel), sum(p[1] for p in anel) / len(anel)
+                elif tipo == "LineString":
+                    x, y = cs[len(cs) // 2]
+                else:
+                    continue
+                els.append({"type": "node", "id": len(els), "lat": y, "lon": x, "tags": t})
     return {"elements": els}
 
 
@@ -164,7 +200,12 @@ def numero(txt):
 
 def main():
     saida = sys.argv[1] if len(sys.argv) > 1 else "dados"
-    osm = json.load(open(sys.argv[2], encoding="utf-8")) if len(sys.argv) > 2 else baixa()
+    if len(sys.argv) > 2 and sys.argv[2].endswith(".geojsonseq"):
+        osm = de_geojsonseq(sys.argv[2])
+    elif len(sys.argv) > 2:
+        osm = json.load(open(sys.argv[2], encoding="utf-8"))
+    else:
+        osm = baixa()
     els = osm.get("elements", [])
 
     # bairros
