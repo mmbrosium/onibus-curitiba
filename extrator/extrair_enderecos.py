@@ -5,7 +5,7 @@ metropolitana que cai no retângulo) com nome e desenho, os endereços com
 número já cadastrados e os bairros, e grava:
 
   dados/enderecos/indice.json   lista de ruas pra busca enquanto digita
-                                {"v":1,"gerado":"AAAA-MM-DD","b":NB,"ruas":[[nome, bairros, pacote], ...]}
+                                {"v":2,"gerado":"AAAA-MM-DD","b":NB,"ruas":[[nome, bairros, pacote, menor nº, maior nº, em Curitiba?], ...]}
   dados/enderecos/p<k>.json     desenho + números de cada rua do pacote k
                                 {"<i>": {"g": [[lat,lon,lat,lon,...], ...], "n": [[num,lat,lon], ...]}}
 
@@ -102,7 +102,7 @@ def de_geojsonseq(arq):
             if t.get("highway") and t.get("name") and tipo in ("LineString", "Polygon"):
                 linha = cs if tipo == "LineString" else cs[0]   # rua fechada (rotatória) vira o contorno
                 els.append({"type": "way", "id": len(els), "tags": t, "geometry": [{"lat": y, "lon": x} for x, y in linha]})
-            elif t.get("boundary") == "administrative" and str(t.get("admin_level")) == "10" and tipo in ("Polygon", "MultiPolygon"):
+            elif t.get("boundary") == "administrative" and str(t.get("admin_level")) in ("8", "10") and tipo in ("Polygon", "MultiPolygon"):
                 polis = cs if tipo == "MultiPolygon" else [cs]
                 els.append({"type": "relation", "id": len(els), "tags": t, "members": [
                     {"type": "way", "role": "outer", "geometry": [{"lat": y, "lon": x} for x, y in pol[0]]} for pol in polis]})
@@ -208,8 +208,8 @@ def main():
         osm = baixa()
     els = osm.get("elements", [])
 
-    # bairros
-    bairros = []
+    # bairros (admin_level 10) e cidades (admin_level 8)
+    bairros, cidades = [], []
     for e in els:
         if e["type"] != "relation" or not e.get("tags", {}).get("name"):
             continue
@@ -219,14 +219,17 @@ def main():
         if aneis:
             caixa = (min(p[0] for a in aneis for p in a), max(p[0] for a in aneis for p in a),
                      min(p[1] for a in aneis for p in a), max(p[1] for a in aneis for p in a))
-            bairros.append((e["tags"]["name"], aneis, caixa))
-    print(f"{len(bairros)} bairros")
+            (cidades if str(e["tags"].get("admin_level")) == "8" else bairros).append((e["tags"]["name"], aneis, caixa))
+    if not any(c[0] == "Curitiba" for c in cidades):
+        cidades = []          # sem o contorno de Curitiba não dá pra separar as cidades
+    print(f"{len(bairros)} bairros, {len(cidades)} cidades")
 
-    def bairro_de(p):
-        for nome, aneis, (a, b, c, d) in bairros:
+    def acha(p, lista):
+        for nome, aneis, (a, b, c, d) in lista:
             if a <= p[0] <= b and c <= p[1] <= d and any(dentro(p, an) for an in aneis):
                 return nome
         return ""
+    bairro_de = lambda p: acha(p, bairros)
 
     # ruas: pedaços por nome
     por_nome, exibe = {}, {}
@@ -304,25 +307,36 @@ def main():
 
     # bairros de cada rua (pelos pontos ao longo dela)
     for r in ruas:
-        cont = {}
+        cont, cids = {}, {}
         for c in r["cadeias"]:
             passo = max(1, len(c) // 6)
             for p in c[::passo] + [c[-1]]:
                 b = bairro_de(p)
                 if b:
                     cont[b] = cont.get(b, 0) + 1
+                if cidades:
+                    cid = acha(p, cidades)
+                    if cid:
+                        cids[cid] = cids.get(cid, 0) + 1
+        r["cidade"] = max(cids.items(), key=lambda x: x[1])[0] if cids else ("Curitiba" if not cidades else "")
         r["bairros"] = [b for b, _ in sorted(cont.items(), key=lambda x: -x[1])][:3]
-        if not r["bairros"] and bairros:
-            r["bairros"] = ["Região metropolitana"]   # fora dos bairros de Curitiba
+        if r["cidade"] != "Curitiba":
+            # fora de Curitiba: o bairro sozinho confunde ("Centro" de outra cidade)
+            r["bairros"] = r["bairros"][:1] + [r["cidade"] or "Região metropolitana"]
+        elif not r["bairros"] and bairros:
+            r["bairros"] = ["Curitiba"]
 
-    ruas.sort(key=lambda r: (r["k"], r["bairros"]))
+    # Curitiba primeiro entre ruas de mesmo nome
+    ruas.sort(key=lambda r: (r["k"], r["cidade"] != "Curitiba", r["bairros"]))
     os.makedirs(os.path.join(saida, "enderecos"), exist_ok=True)
     pacotes = [dict() for _ in range(PACOTES)]
     indice = []
     rnd = lambda x: round(x, 5)
     for i, r in enumerate(ruas):
         pk = i % PACOTES
-        indice.append([r["nome"], " · ".join(r["bairros"]), pk])
+        nn = [n for n, _ in r["n"]]
+        indice.append([r["nome"], " · ".join(r["bairros"]), pk, min(nn) if nn else 0, max(nn) if nn else 0,
+                       1 if r["cidade"] == "Curitiba" else 0])
         geo = []
         for c in r["cadeias"]:
             s = simplifica(c)
@@ -336,7 +350,7 @@ def main():
         pacotes[pk][str(i)] = {"g": geo, "n": ns}
     hoje = time.strftime("%Y-%m-%d")
     with open(os.path.join(saida, "enderecos", "indice.json"), "w", encoding="utf-8") as f:
-        json.dump({"v": 1, "gerado": hoje, "b": PACOTES, "ruas": indice}, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump({"v": 2, "gerado": hoje, "b": PACOTES, "ruas": indice}, f, ensure_ascii=False, separators=(",", ":"))
     for k, p in enumerate(pacotes):
         with open(os.path.join(saida, "enderecos", f"p{k}.json"), "w", encoding="utf-8") as f:
             json.dump(p, f, ensure_ascii=False, separators=(",", ":"))

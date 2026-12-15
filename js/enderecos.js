@@ -22,15 +22,21 @@
   const LIGA = new Set(["de", "da", "do", "das", "dos", "e"]);
   const LIXO = new Set(["curitiba", "pr", "parana", "brasil", "n", "no", "nro", "numero", "casa", "apto", "ap", "bl", "bloco", "sala", "cj", "conjunto"]);
 
+  // "13 de maio" acha "Treze de Maio"; "15 de novembro" acha "XV de Novembro"
+  const NUM_PAL = { 1: ["primeiro", "i"], 2: ["dois"], 3: ["tres"], 4: ["quatro"], 5: ["cinco"], 6: ["seis"], 7: ["sete", "vii"],
+    8: ["oito"], 9: ["nove"], 10: ["dez"], 11: ["onze"], 12: ["doze"], 13: ["treze"], 14: ["quatorze", "catorze"],
+    15: ["quinze", "xv"], 16: ["dezesseis"], 17: ["dezessete"], 18: ["dezoito"], 19: ["dezenove"], 20: ["vinte"] };
+
   let IDX = null, carregando = null;
   const PAC = {};
   function carrega() {
     if (IDX) return Promise.resolve(IDX);
     if (!carregando) carregando = fetch("dados/enderecos/indice.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(j => {
-        IDX = j.ruas.map(([nome, bairros, pk], i) => {
+        IDX = j.ruas.map(([nome, bairros, pk, n0, n1, cwb], i) => {
           const t = norm(nome).split(" ");
-          return { i, nome, bairros, pk, t, sem: t.filter(x => !TIPOS.has(x)), nb: norm(bairros) };
+          return { i, nome, bairros, pk, t, sem: t.filter(x => !TIPOS.has(x)), nb: norm(bairros),
+                   n0: n0 || 0, n1: n1 || 0, cwb: cwb === undefined ? 1 : cwb };
         });
         return IDX;
       }).catch(e => { carregando = null; throw e; });
@@ -61,7 +67,8 @@
     if (!fortes.length) return null;
     let pos = 0, nota = 0;
     for (const t of fortes) {
-      const onde = /^\d+$/.test(t) ? r.t.indexOf(t) : r.t.findIndex(w => w.startsWith(t));
+      const onde = /^\d+$/.test(t) ? r.t.findIndex(w => w === t || w === t + "o" || (NUM_PAL[t] || []).includes(w))
+                                   : r.t.findIndex(w => w.startsWith(t));
       if (onde < 0) {
         // tipo de logradouro diferente ("rua" x "avenida") pesa, mas não elimina
         if (TIPOS.has(t)) { nota += 3; continue; }
@@ -86,18 +93,25 @@
       for (const r of IDX) {
         const n = nota(r, op.rua);
         if (n === null) continue;
-        let extra = 0;
+        let extra = r.cwb ? 0 : 0.5;                       // mesma rua em outra cidade fica depois
         if (op.resto.length) extra -= op.resto.some(t => t.length > 2 && r.nb.includes(t)) ? 2 : 0;
+        if (op.num !== null && r.n1) {                    // o número cabe na faixa conhecida da rua?
+          const folga = Math.max(150, (r.n1 - r.n0) * 0.3);
+          if (op.num >= r.n0 - folga && op.num <= r.n1 + folga) extra -= 0.4;
+        }
         achadas.push({ r, n: n + extra });
       }
       if (!achadas.length) continue;
       achadas.sort((a, b) => a.n - b.n || a.r.nome.length - b.r.nome.length);
-      const cand = { num: op.num, ruas: achadas.slice(0, max).map(x => x.r), top: achadas[0].n };
-      // "rua 24 de maio": se sem número também bate e o número faz parte do nome, fica sem número
+      const cand = { num: op.num, ruas: achadas.slice(0, max).map(x => x.r), top: achadas[0].n, resto: op.resto };
+      // "rua 24 de maio": se o texto inteiro bate com uma rua que tem o número no nome, fica sem número
       if (!melhor) melhor = cand;
-      else if (melhor.num !== null && cand.num === null && !virgula && cand.top + 0.01 < melhor.top &&
-               cand.ruas[0].t.includes(String(melhor.num))) melhor = cand;
+      else if (melhor.num !== null && cand.num === null && !virgula &&
+               cand.ruas[0].t.includes(String(melhor.num)) &&
+               (cand.top + 0.01 < melhor.top || (melhor.resto.length && !melhor.resto.some(t => t.length > 2 && melhor.ruas[0].nb.includes(t)))))
+        melhor = cand;
     }
+    if (melhor) delete melhor.resto;
     return melhor || { num: null, ruas: [] };
   }
 

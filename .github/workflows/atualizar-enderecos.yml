@@ -36,7 +36,7 @@ jobs:
           curl -fsSL --retry 3 -o sul.osm.pbf https://download.geofabrik.de/south-america/brazil/sul-latest.osm.pbf
           ls -la sul.osm.pbf
           # retângulo de Curitiba (+ borda da região metropolitana)
-          osmium extract -b -49.395,-25.650,-49.180,-25.340 --set-bounds -s complete_ways sul.osm.pbf -o cwb.osm.pbf
+          osmium extract -b -49.395,-25.650,-49.180,-25.340 --set-bounds -s smart -S types=multipolygon,boundary sul.osm.pbf -o cwb.osm.pbf
           osmium tags-filter cwb.osm.pbf w/highway nwr/addr:housenumber r/boundary=administrative -o filtrado.osm.pbf
           osmium export filtrado.osm.pbf -f geojsonseq -o cwb.geojsonseq
           wc -l cwb.geojsonseq
