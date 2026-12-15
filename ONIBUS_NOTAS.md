@@ -74,6 +74,12 @@ genéricos.
   quiser) pra testar o caso dele.
 - v0.22 também: atraso típico por linha/hora, uma página por linha pro Google, preparo da Play
   Store (bloqueado por nome + domínio).
+- Testado com endereços reais (Av. Sete de Setembro 3165, Av. Pref. Erasto Gaertner 1000, R. Pe.
+  Agostinho 1500, Comendador Araújo 143…): acha o número certo ou estima bem. Ajustes do fim do
+  dia: rua de outra cidade com o mesmo nome (XV de Novembro de São José) vai pra depois e mostra a
+  cidade; com número digitado ganha o trecho da rua que tem aquela numeração (Mateus Leme tem dois
+  trechos); "Rua 24 de Maio" não vira "Rua, nº 24"; "13 de maio" acha "Treze de Maio".
+- Download da Geofabrik às vezes falha no GitHub Actions: o workflow tenta 6 vezes.
 
 ## Onde paramos (13/12/2026)
 - O amigo do criador testou e deu retorno. Pediu: nome do ônibus junto do número; uma tela
