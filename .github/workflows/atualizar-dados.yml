@@ -44,7 +44,9 @@ jobs:
 
       - name: Gerar dados
         if: steps.feed.outputs.mudou == 'sim'
-        run: python extrator/extrair_rede.py feed dados
+        run: |
+          python extrator/extrair_rede.py feed dados
+          python extrator/gerar_paginas.py   # páginas de cada linha (Google) + sitemap
 
       # Tempos reais de viagem a partir do GPS dos ônibus (dados abertos da URBS, sem chave).
       # Toda segunda, quando o GTFS muda ou quando rodado à mão. Usa os últimos ~8 dias úteis.
@@ -60,18 +62,24 @@ jobs:
           mkdir -p gps
           # o arquivo do dia X traz as posições do dia X-1: pega os arquivos cujo dia anterior é seg–sex
           for i in $(seq 0 16); do
-            [ "$(ls gps | wc -l)" -ge 8 ] && break
+            [ "$(ls gps/*_veiculos.json.xz 2>/dev/null | wc -l)" -ge 8 ] && break
             dia=$(date -u -d "-$i day" +%Y_%m_%d); ant=$(date -u -d "-$((i+1)) day" +%u)
             [ "$ant" -ge 6 ] && continue
             curl -fsS --retry 2 -o "gps/${dia}_veiculos.json.xz" \
               "https://dadosabertos.c3sl.ufpr.br/curitibaurbs/${dia}_veiculos.json.xz" || rm -f "gps/${dia}_veiculos.json.xz"
+            # programação de cada ônibus no dia anterior (pra medir o atraso típico)
+            diaant=$(date -u -d "-$((i+1)) day" +%Y_%m_%d)
+            curl -fsS --retry 2 -o "gps/${diaant}_tabelaVeiculo.json.xz" \
+              "https://dadosabertos.c3sl.ufpr.br/curitibaurbs/${diaant}_tabelaVeiculo.json.xz" || rm -f "gps/${diaant}_tabelaVeiculo.json.xz"
           done
           ls -la gps
 
       - name: Calcular tempos do GPS
         if: steps.gps.outputs.rodar == 'sim'
         run: |
-          if [ "$(ls gps | wc -l)" -ge 3 ]; then python extrator/extrair_gps.py dados gps/*.xz
+          if [ "$(ls gps/*_veiculos.json.xz | wc -l)" -ge 3 ]; then
+            python extrator/extrair_gps.py dados gps/*_veiculos.json.xz
+            python extrator/extrair_atraso.py dados gps || echo "Atraso típico: falhou, mantém o atual."
           else echo "Poucos dias de GPS baixados; mantém os tempos atuais."; fi
 
       - name: Testar o roteador (não publica se quebrar)
@@ -82,12 +90,12 @@ jobs:
         id: salvar
         if: steps.feed.outputs.mudou == 'sim' || steps.gps.outputs.rodar == 'sim'
         run: |
-          if git diff --quiet -- dados && [ -z "$(git ls-files --others --exclude-standard dados)" ]; then
+          if git diff --quiet -- dados linhas sitemap.xml && [ -z "$(git ls-files --others --exclude-standard dados linhas)" ]; then
             echo "Dados iguais, nada a fazer."; echo "mudou=nao" >> "$GITHUB_OUTPUT"; exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dados
+          git add dados linhas sitemap.xml robots.txt
           git commit -m "dados: atualização automática (GTFS/GPS, $(date -u +%d/%m/%Y))"
           git push
           echo "mudou=sim" >> "$GITHUB_OUTPUT"

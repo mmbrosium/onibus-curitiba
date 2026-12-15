@@ -62,6 +62,19 @@ genéricos.
   o que exatamente.
 - Textos do app e commits em português. Interface no estilo Moovit, mobile first.
 
+## Onde paramos (15/12/2026)
+- O criador mandou fazer "tudo de uma vez, menos o nome" (nome só depois de verificar).
+- Retorno do amigo: **não achou o endereço do trabalho**. Causa: o Nominatim só acha o número
+  se ele estiver no OpenStreetMap; senão devolve a rua inteira (às vezes em 3 bairros) ou
+  nada ("Av. Pref."). Solução na v0.22: base própria de ruas + números (OSM) e busca no
+  aparelho enquanto digita, com o número estimado entre os conhecidos e mapa pra conferir.
+  **Não precisa pedir nada ao Google**: a API de endereços deles é paga por uso, a chave ficaria
+  exposta no site e os termos não deixam usar o resultado num mapa que não seja o do Google.
+- Ainda vale perguntar ao amigo **o que ele digitou** (sem mandar o endereço pra cá se não
+  quiser) pra testar o caso dele.
+- v0.22 também: atraso típico por linha/hora, uma página por linha pro Google, preparo da Play
+  Store (bloqueado por nome + domínio).
+
 ## Onde paramos (13/12/2026)
 - O amigo do criador testou e deu retorno. Pediu: nome do ônibus junto do número; uma tela
   inicial ("tá meio off"); ida/volta com um botão liga/desliga e uma visão "consolidada";

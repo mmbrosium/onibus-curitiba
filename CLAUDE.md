@@ -35,7 +35,7 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
 - Troncais/ligeirinhos andam em **canaleta** (pouco afetados por trânsito); alimentadoras e
   convencionais sofrem mais. O fator trânsito deve pesar por tipo de linha.
 
-## Estado atual (v0.21.0)
+## Estado atual (v0.22.0)
 - **Roteador A→B funcionando** (modo Somente Papel), estilo Moovit, sem anúncio/Uber/"baixe o app".
   - `extrator/extrair_rede.py` lê o GTFS e gera `dados/rede.json` (paradas, estações, linhas,
     padrões de percurso + modelo de tempo), `dados/horarios_<servico>.json` e
@@ -98,6 +98,16 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
   `<head>` (`oc_modo`, `oc_letra`); `Mapa` lê `data-modo`. Apoio em 3 níveis (`NIVEIS`, `TEMAS`
   com `nivel`, `SELOS_AP`, `oc_apoio = {nivel, desde, ate}`, `maisMeses`), PIX com valor
   (campo 54).
+- **v0.22** — busca de endereço local: `extrator/extrair_enderecos.py` (Overpass em quadrados
+  4×4 → `dados/enderecos/indice.json` [nome, bairros, pacote] + `p<k>.json` {g: linhas, n:
+  [num,lat,lon]}; workflow `atualizar-enderecos.yml`, mensal) e `js/enderecos.js`
+  (`Enderecos.carrega/busca/localiza/expande`; abreviações, número separado, interpolação entre
+  números conhecidos e "grudada" na rua; `conf` exato/bom/aprox/rua — aprox/rua abrem
+  `abrePick(ponto)` pra conferir). Atraso típico: `extrator/extrair_atraso.py` (tabelaVeiculo
+  do dia D × GPS do arquivo D+1 → `dados/atrasos.json` {l: {linha: {m,t,c,n}}}, por hora;
+  `atraso()`/`textoAtraso()` no app). Páginas por linha: `extrator/gerar_paginas.py` →
+  `linhas/*.html`, `sitemap.xml` (regeradas com o GTFS); `?linha=ID` abre a linha. Play Store:
+  `docs/play-store.md`; `DA_LOJA` (referrer `android-app://`) esconde o apoio.
 - **Licença GPLv3.** Layout de PC: detalhe com painel à esquerda e mapa à direita (≥1000 px).
 - Material para os órgãos: `docs/apresentacao.md` (pitch, contrapartidas, roteiro de reunião,
   perguntas/objeções) e `docs/emails-sistemas.md` (passo a passo, e-mails, texto da LAI).
@@ -109,7 +119,8 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
    tempo ainda é linha reta ×1,3).
 3. Modelo multi-cidade (`cidades/<id>/`), começando por RMC/AMEP (Metrocard) via PDF→GTFS.
    Pedidos de dados enviados/a enviar: `docs/emails-sistemas.md` (tabela de acompanhamento no fim).
-4. Do histórico de GPS: atraso típico por linha/horário; fins de semana (hoje só dias úteis).
+4. Do histórico de GPS: fins de semana (hoje só dias úteis); usar o atraso típico no cálculo
+   da rota (hoje só aparece como aviso).
 5. Tempo real quando a credencial da URBS chegar (`docs/pedido-acesso-dados.md`).
 6. Testar o PIX num app de banco de verdade (chave já configurada).
 7. Encontro: escolher a categoria do lugar (bar, shopping…) antes de calcular.

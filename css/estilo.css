@@ -492,3 +492,7 @@ a.btnSec{text-decoration:none;color:inherit}
   :root:not([data-modo="claro"])[data-tema="dourado"]{--acento:#facc15;--acentoTxt:#2a1d00}
 }
 :root[data-tema="dourado"] .seloApoiador .ic{color:#facc15}
+
+/* atraso típico (GPS x programação) */
+.atrasoLinha{font-size:.86rem;color:var(--sub);margin:-4px 0 10px}
+.d.atrasoTxt{font-style:italic}

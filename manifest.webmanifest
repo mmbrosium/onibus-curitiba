@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "Ônibus Curitiba",
   "short_name": "Ônibus CWB",
   "description": "Rotas de ônibus em Curitiba com menos caminhada e menos espera no terminal. Gratuito, sem anúncio, código aberto.",
@@ -9,14 +10,83 @@
   "orientation": "any",
   "background_color": "#14171f",
   "theme_color": "#14171f",
-  "categories": ["navigation", "travel", "utilities"],
+  "categories": [
+    "navigation",
+    "travel",
+    "utilities"
+  ],
   "icons": [
-    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icones/icone-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icones/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icones/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icones/icone-mask-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "Linhas", "url": "./#linhas", "icons": [{ "src": "icones/icone-192.png", "sizes": "192x192" }] },
-    { "name": "Ponto de encontro", "url": "./#encontro", "icons": [{ "src": "icones/icone-192.png", "sizes": "192x192" }] }
+    {
+      "name": "Rotas",
+      "url": "./#rotas",
+      "icons": [
+        {
+          "src": "icones/icone-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Trajetos das linhas",
+      "short_name": "Trajetos",
+      "url": "./#trajetos",
+      "icons": [
+        {
+          "src": "icones/icone-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Ponto de encontro",
+      "url": "./#encontro",
+      "icons": [
+        {
+          "src": "icones/icone-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "icones/telas/tela-inicio.png",
+      "sizes": "780x1328",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Início: o ônibus pra casa e pro trabalho"
+    },
+    {
+      "src": "icones/telas/tela-rota.png",
+      "sizes": "780x1328",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Rota no mapa com o passo a passo"
+    },
+    {
+      "src": "icones/telas/tela-linha.png",
+      "sizes": "780x1328",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Trajeto da linha com ida e volta"
+    }
   ]
 }

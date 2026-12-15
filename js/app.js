@@ -74,6 +74,7 @@ function linkRota(o, d) {
   }
   return u.toString();
 }
+let LINHA_LINK = null;
 function leLink() {
   const q = new URLSearchParams(location.search);
   const lugar = v => {
@@ -82,6 +83,8 @@ function leLink() {
     if (!(lat > -27 && lat < -24 && lon > -51 && lon < -47)) return null;   // só região de Curitiba
     return { nome: (m[3] || "Local").slice(0, 80), lat, lon };
   };
+  // ?linha=213 (vem das páginas de cada linha): abre a linha quando a rede carregar
+  if (/^[\w-]{1,6}$/.test(q.get("linha") || "")) { LINHA_LINK = q.get("linha"); history.replaceState(null, "", location.pathname); return false; }
   const o = lugar(q.get("de")), d = lugar(q.get("para"));
   if (!o || !d) return false;
   estado.origem = o; estado.destino = d;
@@ -145,6 +148,7 @@ async function carrega() {
     const r = await fetch("dados/rede.json");
     REDE = new Roteador.Rede(await r.json());
     const tg = await gps; if (tg) REDE.usaTemposGPS(tg);
+    fetch("dados/atrasos.json").then(r => r.ok ? r.json() : null).then(j => { ATRASOS = j; }).catch(() => {});
     const m = REDE.meta, G = REDE.gps;
     $("#infoDados").innerHTML = `Tabela horária da URBS (GTFS, válida ${fmtData(m.feed_inicio)}–${fmtData(m.feed_fim)}). ` +
       `Horários com <b>~</b> são estimados entre os pontos de regulação da tabela` +
@@ -156,6 +160,7 @@ async function carrega() {
     planeja();
     if ($("#v-inicio").classList.contains("on")) pintaInicio();
     renderEnc(true);
+    if (LINHA_LINK && idxLinha(LINHA_LINK) >= 0) { vaiAba("linhas"); abreLinha(idxLinha(LINHA_LINK)); LINHA_LINK = null; }
   } catch (e) {
     console.error(e);
     $("#resultados").innerHTML = `<div class="vazio">Não consegui carregar a rede de ônibus.<br>Abra pelo endereço do GitHub Pages (não pelo arquivo solto).</div>`;
@@ -196,6 +201,23 @@ function chipAlt(perna) {
 }
 const corLinha = li => (REDE.categorias[REDE.linhas[li].cat] || {}).cor || "#555";
 const nomeP = s => REDE.pnome[s];
+// atraso típico da linha naquela hora (GPS x programação da URBS, dias úteis): {m, t, c} em minutos
+let ATRASOS = null;
+function atraso(li, min) {
+  if (!ATRASOS || !REDE) return null;
+  const a = ATRASOS.l[REDE.linhas[li].id], h = Math.floor(((min % 1440) + 1440) % 1440 / 60);
+  if (!a || a.m[h] == null) return null;
+  return { m: a.m[h], t: a.t[h], c: a.c[h] };
+}
+function textoAtraso(li, min, curto = false) {
+  const a = atraso(li, min); if (!a) return "";
+  const r = x => Math.round(x);
+  if (curto) return a.m >= 3 ? ` <span class="atrasoTxt">· costuma atrasar ~${r(a.m)} min</span>` : "";
+  if (a.m >= 2) return `Nesse horário costuma passar ~${r(a.m)} min depois${a.t >= a.m + 2 && a.t <= a.m + 12 ? ` (às vezes até ${r(a.t)})` : ""}.`;
+  if (a.c <= -2 && a.c >= -8) return `Às vezes passa até ${r(-a.c)} min antes do horário: chegue com folga.`;
+  if (a.t <= 3 && a.m >= -1) return "Nesse horário costuma ser pontual.";
+  return "";
+}
 const sentido = pi => { const p = REDE.padroes[pi]; return nomeP(p.s[p.s.length - 1]); };
 const minTxt = m => { m = Math.max(1, Math.round(m)); return m >= 60 ? `${Math.floor(m / 60)} h ${pad2(m % 60)} min` : `${m} min`; };
 
@@ -453,7 +475,7 @@ function rodapeCartao(j) {
   const { t0, agora } = ULTIMO;
   const b = j.pernas.find(p => p.tipo === "onibus");
   const falta = Math.round(j.saiDeCasa - t0);
-  let txt = `Ônibus às <b>${hm(b.sai)}</b> em <b>${esc(nomeP(b.de))}</b>`;
+  let txt = `Ônibus às <b>${hm(b.sai)}</b> em <b>${esc(nomeP(b.de))}</b>${textoAtraso(b.linha, b.sai, true)}`;
   if (agora) txt = (falta <= 0 ? `<span class="em">Saia agora</span> · ` : `<span class="em">Saia em ${falta} min</span> · `) + txt;
   else txt = `Saia às <b>${hm(j.saiDeCasa)}</b> · ` + txt;
   const onibus = j.pernas.filter(p => p.tipo === "onibus");
@@ -526,12 +548,15 @@ function abreLugar(alvo) {
   $("#lugarDica").textContent = alvo.startsWith("fav:") ? "Fica salvo só neste aparelho." : "";
   listaLugar("");
   abreTela("telaLugar");
+  if (window.Enderecos && !Enderecos.pronto()) Enderecos.carrega().then(() => {
+    const v = $("#lugarInput").value.trim(); if (v) listaLugar(v);
+  }).catch(() => { /* sem a base: fica só o Nominatim */ });
   setTimeout(() => inp.focus(), 80);
 }
 function itemLugar(icone, nome, sub, acao, extra = "") {
   return `<button class="lugar" data-ac="${esc(acao)}">${icone}<div class="tx"><b>${esc(nome)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div>${extra}</button>`;
 }
-let LUGARES_ATUAIS = [];
+let LUGARES_ATUAIS = [], RUA_NUM = null;
 function listaLugar(q, enderecos) {
   const box = $("#lugarLista");
   LUGARES_ATUAIS = [];
@@ -551,7 +576,15 @@ function listaLugar(q, enderecos) {
       if (rc.length) { h += `<div class="grupoTit">Recentes</div>`; rc.forEach(r => h += itemLugar(ic("recente"), r.nome, r.sub, add(r))); }
     }
   } else {
-    if (q.length >= 3) h += itemLugar(ic("busca", "ic ac"), `Buscar endereço “${q}”`, "Rua e número, lugar, bairro…", "nominatim");
+    // ruas de Curitiba (base no aparelho): aparecem enquanto digita
+    const ruas = window.Enderecos && Enderecos.pronto() ? Enderecos.busca(q, 5) : { ruas: [] };
+    RUA_NUM = ruas.num;
+    if (ruas.ruas.length) {
+      h += `<div class="grupoTit">Ruas</div>`;
+      ruas.ruas.forEach(r => h += itemLugar(ic("pino"), ruas.num ? `${r.nome}, ${ruas.num}` : r.nome,
+        (r.bairros || "Curitiba") + (ruas.num ? "" : " · toque e digite o número"), "r" + r.i));
+    }
+    if (q.length >= 3) h += itemLugar(ic("busca", "ic ac"), `Procurar “${q}”`, ruas.ruas.length ? "Lugares, empresas, outras cidades" : "Rua e número, lugar, empresa, bairro…", "nominatim");
     if (enderecos) {
       h += `<div class="grupoTit">Endereços</div>`;
       if (!enderecos.length) h += `<p class="nota">Nada encontrado. Tente "Rua, número, bairro".</p>`;
@@ -577,7 +610,7 @@ async function buscaEndereco(q) {
   let out = [];
   try {
     const u = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=br" +
-      "&viewbox=-49.65,-25.15,-48.95,-25.75&bounded=1&q=" + encodeURIComponent(q);
+      "&viewbox=-49.65,-25.15,-48.95,-25.75&bounded=1&q=" + encodeURIComponent(window.Enderecos ? Enderecos.expande(q) : q);
     const j = await (await fetch(u, { headers: { "Accept-Language": "pt-BR" } })).json();
     out = (Array.isArray(j) ? j : []).map(x => {
       const a = x.address || {};
@@ -595,6 +628,25 @@ function escolheAcao(ac) {
   if (ac === "nominatim") return buscaEndereco($("#lugarInput").value.trim());
   if (ac.startsWith("fav:")) return abreLugar(ac);
   if (ac[0] === "l") return defineLugar(LUGARES_ATUAIS[+ac.slice(1)]);
+  if (ac[0] === "r") return escolheRua(+ac.slice(1));
+}
+// rua da base local: sem número, completa o campo e espera o número; com número, acha o ponto
+async function escolheRua(i) {
+  const inp = $("#lugarInput");
+  if (!RUA_NUM) {
+    inp.value = Enderecos.rua(i).nome + ", ";
+    inp.focus();
+    listaLugar(inp.value.trim());
+    $("#lugarDica").textContent = "Agora digite o número.";
+    return;
+  }
+  $("#lugarLista").innerHTML = `<div class="carregando">Achando o número…</div>`;
+  let l;
+  try { l = await Enderecos.localiza(i, RUA_NUM); } catch (e) { return buscaEndereco(inp.value.trim()); }
+  if (l.conf === "exato" || l.conf === "bom") return defineLugar({ nome: l.nome, sub: l.sub, lat: l.lat, lon: l.lon });
+  // posição incerta: mostra no mapa pra pessoa conferir (como "ajustar o pino")
+  abrePick({ lat: l.lat, lon: l.lon, nome: l.nome, sub: l.sub,
+    aviso: l.conf === "rua" ? `Não temos a numeração dessa rua. Arraste o mapa até o nº ${RUA_NUM}.` : `O nº ${RUA_NUM} fica mais ou menos aqui. Arraste se precisar.` });
 }
 function defineLugar(l) {
   const lugar = { nome: l.nome, sub: l.sub || "", lat: l.lat, lon: l.lon, gps: !!l.gps };
@@ -624,19 +676,24 @@ function usaGps() {
     { enableHighAccuracy: true, timeout: 12000 });
 }
 let mapaPick = null;
-async function abrePick() {
+let PICK = null;
+async function abrePick(ponto) {
+  PICK = ponto || null;
+  $("#pickAviso").textContent = ponto ? ponto.aviso : "Arraste o mapa até o pino ficar no lugar certo.";
   abreTela("telaPick");
-  const ref = estado.origem || estado.destino;
-  if (!mapaPick) mapaPick = await Mapa.cria("mapaPick", { centro: ref ? [ref.lat, ref.lon] : CENTRO, zoom: ref ? 15 : 14 });
-  setTimeout(() => { mapaPick.redimensiona(); if (ref) mapaPick.vai([ref.lat, ref.lon], 15); }, 60);
+  const ref = ponto || estado.origem || estado.destino, z = ponto ? 17 : 15;
+  if (!mapaPick) mapaPick = await Mapa.cria("mapaPick", { centro: ref ? [ref.lat, ref.lon] : CENTRO, zoom: ref ? z : 14 });
+  setTimeout(() => { mapaPick.redimensiona(); if (ref) mapaPick.vai([ref.lat, ref.lon], z); }, 60);
 }
 $("#pickOk").onclick = () => {
   if (!mapaPick) return;
   const [lat, lon] = mapaPick.centro();
   const perto = REDE ? REDE.perto(lat, lon, 300)[0] : null;
-  const nome = perto ? "Perto de " + REDE.pnome[perto[0]] : "Ponto no mapa";
+  const nome = PICK ? PICK.nome : perto ? "Perto de " + REDE.pnome[perto[0]] : "Ponto no mapa";
+  const sub = PICK ? PICK.sub : "Escolhido no mapa";
+  PICK = null;
   fechaTela();
-  defineLugar({ nome, sub: "Escolhido no mapa", lat, lon });
+  defineLugar({ nome, sub, lat, lon });
 };
 let tLugar;
 $("#lugarInput").addEventListener("input", e => { clearTimeout(tLugar); tLugar = setTimeout(() => listaLugar(e.target.value.trim()), 120); });
@@ -853,7 +910,7 @@ function renderPassos(j, o = estado.origem, d = estado.destino, extraTopo = "") 
       h += `<li class="passo" style="--cor:${cor}"><div class="hr ${p.regSai ? "" : "est"}">${p.regSai ? "" : "~"}${hm(p.sai)}</div><div class="eixo"><span class="no"></span></div>
         <div class="ct"><b>${esc(nomeP(p.de))}</b>${espAntes}
           <div>${chip(p.linha)} <span class="d">${esc(L.nome)}</span></div>
-          <div class="d">Sentido ${esc(sentido(p.trechos[p.trechos.length - 1].p))} · ${par.length - 1} paradas · ~${minTxt(p.chega - p.sai)}</div>
+          <div class="d">Sentido ${esc(sentido(p.trechos[p.trechos.length - 1].p))} · ${par.length - 1} paradas · ~${minTxt(p.chega - p.sai)}</div>${(t => t ? `<div class="d atrasoTxt">${t}</div>` : "")(textoAtraso(p.linha, p.sai))}
           ${altTxt}
           <button class="verParadas" data-par="${idx}">Ver paradas ${ic("baixo", "ic sm")}</button>
           <ol class="paradasLista" id="par${idx}">${par.slice(1, -1).map(x => `<li><span class="h">~${hm(x.h)}</span>${esc(nomeP(x.s))}</li>`).join("")}</ol>
@@ -1158,7 +1215,8 @@ async function abreLinha(li) {
       <details class="dobra"><summary>Paradas da ida (${p.s.length})${pa.dep !== null ? ` · viagem das ${hm(pa.dep)}` : ""}</summary>${pa.html}</details>
       <details class="dobra"><summary>Paradas da volta (${REDE.padroes[volta].s.length})${pv.dep !== null ? ` · viagem das ${hm(pv.dep)}` : ""}</summary>${pv.html}</details>`;
     } else {
-      corpo = `<div class="tit3">Saídas hoje de ${esc(nomeP(sd.base))}</div><div class="saidas">${sd.html}</div>
+      const at = sd.prox !== null ? textoAtraso(li, sd.prox) : "";
+      corpo = `<div class="tit3">Saídas hoje de ${esc(nomeP(sd.base))}</div><div class="saidas">${sd.html}</div>${at ? `<p class="atrasoLinha">Próxima saída (${hm(sd.prox)}): ${at.charAt(0).toLowerCase() + at.slice(1)}</p>` : ""}
       <div class="tit3">Paradas${pa.dep !== null ? ` · próxima viagem (${hm(pa.dep)})` : ""}</div>${pa.html}`;
     }
     $("#painelCorpo").innerHTML = `<div class="linhaCab">${chip(li)}<div><b>${esc(L0.nome)}</b><span>${esc((REDE.categorias[L0.cat] || {}).nome || "")}</span></div>
@@ -1575,6 +1633,15 @@ $("#selos").onclick = e => {
   LS.set("oc_selo", b.dataset.s); aplicaTema(); pintaTemas();
 };
 $("#btnApoio").onclick = abreApoio;
+// Aberto pelo app da Play Store (TWA): a loja não permite doação por fora dela, então o apoio
+// some nessa versão (pelo site continua igual). Ver docs/play-store.md.
+const DA_LOJA = (() => {
+  try {
+    if (document.referrer.startsWith("android-app://")) sessionStorage.setItem("oc_loja", "1");
+    return sessionStorage.getItem("oc_loja") === "1";
+  } catch (e) { return document.referrer.startsWith("android-app://"); }
+})();
+if (DA_LOJA) { $("#btnApoio").hidden = true; $("#btnApoioSobre").hidden = true; }
 $("#btnApoioSobre").onclick = () => { fechaFolha(); setTimeout(abreApoio, 250); };
 aplicaTema();
 

@@ -2,6 +2,39 @@
 
 Formato baseado em "Keep a Changelog".
 
+## [0.22.0] — 2026-12-15
+### Adicionado
+- **Busca de rua e número no próprio aparelho, enquanto digita.** Um amigo do criador não
+  conseguiu achar o endereço do trabalho: o Nominatim só acha o número se ele estiver
+  cadastrado no OpenStreetMap, e muitos não estão (aí ele devolvia "a rua" no meio, às vezes
+  em 3 bairros). Agora:
+  - `extrator/extrair_enderecos.py` monta uma base com todas as ruas de Curitiba (desenho e
+    bairro) e os números já cadastrados (`dados/enderecos/`); o workflow "Atualizar endereços"
+    refaz todo mês.
+  - O app sugere as ruas enquanto você digita (aceita "Av. Pref.", "R. Cel.", sem acento, com
+    bairro ou CEP no fim) e mostra o bairro pra diferenciar ruas de mesmo nome.
+  - O número é achado no mapa: exato, ou entre o número conhecido logo abaixo e o logo acima
+    (Curitiba usa numeração métrica: o nº é a distância em metros desde o começo da rua).
+    Quando a posição é incerta, o app abre o mapa no lugar estimado pra você conferir e
+    arrastar, como "ajustar o pino" no Maps.
+  - O Nominatim continua pra lugares, empresas e outras cidades ("Procurar …"), agora com as
+    abreviações expandidas.
+- **Atraso típico** de cada linha por hora (`extrator/extrair_atraso.py`): cruza a
+  programação de cada ônibus (`tabelaVeiculo`, dados abertos da URBS) com o GPS dele e mede
+  quando ele saiu de verdade dos pontos de regulação (6 dias úteis, ~107 mil horários
+  conferidos). Aparece no cartão da rota ("costuma atrasar ~4 min"), no passo a passo
+  ("costuma passar ~4 min depois", "às vezes passa antes: chegue com folga", "costuma ser
+  pontual") e na tela da linha. Atualiza junto com o GPS, toda segunda.
+- **Uma página por linha** (`linhas/213.html` etc., 310 páginas + `linhas/index.html` +
+  `sitemap.xml`), geradas por `extrator/gerar_paginas.py`: horários de dias úteis, sábado e
+  domingo, paradas de cada sentido, "próximo ônibus hoje" e botão que abre a linha no app
+  (`?linha=213`). É pra quem pesquisa "horário linha 213" no Google cair no app.
+- Preparação pra Play Store (`docs/play-store.md`): `id`, atalhos e capturas de tela no
+  manifest; a versão da loja esconde o apoio por PIX (regra da loja).
+### Mudado
+- O nome continua "Ônibus Curitiba" até a marca ser verificada (a troca pra CuritiBus foi
+  desfeita).
+
 ## [0.21.0] — 2026-12-13
 Pedidos de um amigo do criador, que testou o app como usuário.
 ### Adicionado
