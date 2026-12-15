@@ -21,7 +21,7 @@ Formato baseado em "Keep a Changelog".
     abreviações expandidas.
 - **Atraso típico** de cada linha por hora (`extrator/extrair_atraso.py`): cruza a
   programação de cada ônibus (`tabelaVeiculo`, dados abertos da URBS) com o GPS dele e mede
-  quando ele saiu de verdade dos pontos de regulação (6 dias úteis, ~107 mil horários
+  quando ele saiu de verdade dos pontos de regulação (6 dias úteis, ~100 mil horários
   conferidos). Aparece no cartão da rota ("costuma atrasar ~4 min"), no passo a passo
   ("costuma passar ~4 min depois", "às vezes passa antes: chegue com folga", "costuma ser
   pontual") e na tela da linha. Atualiza junto com o GPS, toda segunda.
