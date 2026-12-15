@@ -1,6 +1,7 @@
 """Gera a base de endereços do app (busca de rua + número sem depender de serviço externo).
 
-Lê do OpenStreetMap (Overpass) as ruas de Curitiba com nome e desenho, os endereços com
+Lê do OpenStreetMap (Overpass, em quadrados) as ruas de Curitiba (e da borda da região
+metropolitana que cai no retângulo) com nome e desenho, os endereços com
 número já cadastrados e os bairros, e grava:
 
   dados/enderecos/indice.json   lista de ruas pra busca enquanto digita
@@ -25,14 +26,22 @@ import unicodedata
 import urllib.parse
 import urllib.request
 
-OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
-CONSULTA = """
-[out:json][timeout:900][maxsize:1073741824];
-area["name"="Curitiba"]["admin_level"="8"]["boundary"="administrative"]->.a;
-way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|service|road|primary_link|secondary_link|tertiary_link|trunk_link)$"]["name"](area.a);
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter",
+            "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
+# Curitiba inteira numa consulta só passa do limite do Overpass: baixa em quadrados (bbox)
+CAIXA = (-25.650, -49.395, -25.340, -49.180)   # sul, oeste, norte, leste
+GRADE = 4
+VIAS = "motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|service|road|primary_link|secondary_link|tertiary_link|trunk_link"
+CONSULTA_QUADRADO = """
+[out:json][timeout:300];
+(way["highway"~"^({vias})$"]["name"]({bb}););
 out tags geom qt;
-nwr["addr:housenumber"]["addr:street"](area.a);
+(nwr["addr:housenumber"]["addr:street"]({bb}););
 out tags center qt;
+"""
+CONSULTA_BAIRROS = """
+[out:json][timeout:300];
+area["name"="Curitiba"]["admin_level"="8"]["boundary"="administrative"]->.a;
 rel["boundary"="administrative"]["admin_level"="10"](area.a);
 out tags geom qt;
 """
@@ -40,18 +49,39 @@ PACOTES = 24
 JUNTA_M = 400  # pedaços da mesma rua a até 400 m um do outro são a mesma rua
 
 
-def baixa():
-    corpo = urllib.parse.urlencode({"data": CONSULTA}).encode()
-    for tentativa in range(4):
+def pergunta(consulta):
+    corpo = urllib.parse.urlencode({"data": consulta}).encode()
+    for tentativa in range(6):
         url = OVERPASS[tentativa % len(OVERPASS)]
         try:
             req = urllib.request.Request(url, data=corpo, headers={"User-Agent": "onibus-curitiba (extrator de enderecos)"})
-            with urllib.request.urlopen(req, timeout=1000) as r:
+            with urllib.request.urlopen(req, timeout=400) as r:
                 return json.load(r)
         except Exception as e:  # noqa: BLE001
             print(f"Overpass falhou ({url}): {e}; tentando de novo", file=sys.stderr)
-            time.sleep(30 * (tentativa + 1))
+            time.sleep(20 * (tentativa + 1))
     raise SystemExit("Overpass não respondeu")
+
+
+def baixa():
+    s, o, n, l = CAIXA
+    vistos, els = set(), []
+    for i in range(GRADE):
+        for j in range(GRADE):
+            bb = (f"{s + (n - s) * i / GRADE:.4f},{o + (l - o) * j / GRADE:.4f},"
+                  f"{s + (n - s) * (i + 1) / GRADE:.4f},{o + (l - o) * (j + 1) / GRADE:.4f}")
+            r = pergunta(CONSULTA_QUADRADO.format(vias=VIAS, bb=bb))
+            novos = 0
+            for e in r.get("elements", []):
+                k = (e["type"], e["id"])
+                if k not in vistos:
+                    vistos.add(k)
+                    els.append(e)
+                    novos += 1
+            print(f"quadrado {i},{j}: {novos} elementos", file=sys.stderr)
+            time.sleep(5)
+    els += pergunta(CONSULTA_BAIRROS).get("elements", [])
+    return {"elements": els}
 
 
 def norm(s):
@@ -241,6 +271,8 @@ def main():
                 if b:
                     cont[b] = cont.get(b, 0) + 1
         r["bairros"] = [b for b, _ in sorted(cont.items(), key=lambda x: -x[1])][:3]
+        if not r["bairros"] and bairros:
+            r["bairros"] = ["Região metropolitana"]   # fora dos bairros de Curitiba
 
     ruas.sort(key=lambda r: (r["k"], r["bairros"]))
     os.makedirs(os.path.join(saida, "enderecos"), exist_ok=True)
