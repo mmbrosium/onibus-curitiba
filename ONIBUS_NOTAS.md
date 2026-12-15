@@ -42,8 +42,10 @@ genéricos.
   se quiser, se pagar tem coisa exclusiva" (F2P). Hoje tudo é na confiança, no aparelho. Para
   conferir pagamento ou ter algo exclusivo de verdade é preciso servidor e login (LGPD). A GPLv3
   permite vender e cobrar por serviço, mas o código continua aberto.
-- **Nome do app em aberto** (13/12): candidatos CuritiBus, CwbBus/Cwbus, CwbLine, CoreLine.
-  Hoje "Ônibus Curitiba". Não trocar sem o criador decidir.
+- **Nome: CuritiBus é o preferido (13/12), mas só entra depois de verificado** (15/12: INPI,
+  domínio, lojas de app). Até lá o app continua "Ônibus Curitiba". A troca já foi feita uma vez
+  e desfeita (commit "Revert Novo nome: CuritiBus"): pra aplicar, é só reverter esse revert.
+  O criador viu que o "Curitiba Já" (app geral da prefeitura) tem transporte, mas copia o Maps.
 - **Site + app, celular + PC, tudo interligado.** Hospedado no **GitHub Pages**. O "app" é o
   próprio site instalado (PWA) — feito na v0.16.0.
 - **Dados do usuário só no aparelho (localStorage)** por enquanto. **Login/cadastro fica pra
@@ -80,7 +82,7 @@ genéricos.
 - Pergunta-guia do criador para toda mudança: "isso melhora o app pro usuário? em qual
   perspectiva?". Objetivo central: **"andar menos enquanto viaja mais"**.
 
-## Plano para o CuritiBus dar certo (proposto em 13/12/2026)
+## Plano para o app dar certo (proposto em 13/12/2026)
 1. **Acertar sempre** (confiança é tudo): testes reais do criador e do amigo por 1–2 semanas;
    "atraso típico" por linha/horário (GPS histórico); tempo de caminhada pelas ruas no roteador;
    tempo real quando a URBS liberar.
