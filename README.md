@@ -1,4 +1,4 @@
-# CuritiBus
+# Ônibus Curitiba
 
 Localizador de rotas de ônibus de Curitiba, pensado pro celular: você diz de onde sai e
 pra onde vai, e ele mostra as melhores combinações de linhas — **priorizando o ônibus na

@@ -1,4 +1,4 @@
-// Camada fina de mapa do CuritiBus.
+// Camada fina de mapa do Ônibus Curitiba.
 // O app só fala com esta interface (coordenadas sempre [lat, lon]). Por baixo:
 //   • MapLibre GL + OpenFreeMap (vetorial): gira com dois dedos, inclina, bússola;
 //   • Leaflet + OSM raster como reserva (aparelho sem WebGL ou se o MapLibre falhar).

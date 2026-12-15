@@ -1,4 +1,4 @@
-# CuritiBus — apresentação do projeto
+# Ônibus Curitiba — apresentação do projeto
 
 > Material para conversar com órgãos de transporte (URBS, AMEP, prefeituras da RMC,
 > Metrocard, operadoras) e possíveis parceiros (UFPR, comunidade). Use como roteiro de

@@ -1,4 +1,4 @@
-# Changelog — CuritiBus
+# Changelog — Ônibus Curitiba
 
 Formato baseado em "Keep a Changelog".
 
@@ -29,7 +29,6 @@ Pedidos de um amigo do criador, que testou o app como usuário.
     "Já apoiei" continua com as cores, sem vencimento.
 ### Mudado
 - Abas: **Início · Rotas · Trajetos · Encontro** (a antiga "Linhas" virou "Trajetos").
-- **Novo nome: CuritiBus** (antes "Ônibus Curitiba"). O endereço do site não mudou.
 
 ## [0.20.0] — 2026-12-11
 ### Adicionado
