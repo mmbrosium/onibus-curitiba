@@ -1,0 +1,74 @@
+# Base de endereços do app (ruas + números do OpenStreetMap), usada na busca de endereço.
+# Roda no dia 3 de cada mês, à mão (Actions → "Atualizar endereços" → Run workflow) e quando o
+# extrator muda num push (pra conferir na hora).
+name: Atualizar endereços
+
+on:
+  schedule:
+    - cron: "41 7 3 * *"   # dia 3, 04:41 em Brasília
+  workflow_dispatch:
+  push:
+    paths:
+      - extrator/extrair_enderecos.py
+      - .github/workflows/atualizar-enderecos.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atualizar-enderecos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  enderecos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Baixar o OpenStreetMap do Sul do Brasil e recortar Curitiba
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          curl --retry 6 --retry-delay 30 --retry-all-errors -fsSL -o sul.osm.pbf https://download.geofabrik.de/south-america/brazil/sul-latest.osm.pbf
+          ls -la sul.osm.pbf
+          # retângulo de Curitiba (+ borda da região metropolitana)
+          osmium extract -b -49.395,-25.650,-49.180,-25.340 --set-bounds -s smart -S types=multipolygon,boundary sul.osm.pbf -o cwb.osm.pbf
+          osmium tags-filter cwb.osm.pbf w/highway nwr/addr:housenumber r/boundary=administrative -o filtrado.osm.pbf
+          osmium export filtrado.osm.pbf -f geojsonseq -o cwb.geojsonseq
+          wc -l cwb.geojsonseq
+
+      - name: Gerar base de endereços
+        run: python extrator/extrair_enderecos.py dados cwb.geojsonseq
+
+      - name: Conferir (precisa ter milhares de ruas)
+        run: |
+          python - <<'EOF'
+          import json
+          j = json.load(open("dados/enderecos/indice.json", encoding="utf-8"))
+          n = len(j["ruas"])
+          print(n, "ruas")
+          assert n > 5000, "poucas ruas: algo deu errado no download"
+          EOF
+          du -sh dados/enderecos
+
+      - name: Guardar cópia (se o salvar falhar, dá pra baixar daqui)
+        uses: actions/upload-artifact@v4
+        with:
+          name: enderecos
+          path: dados/enderecos
+          retention-days: 7
+
+      - name: Salvar se mudou
+        run: |
+          git add dados/enderecos
+          if git diff --cached --quiet; then echo "Nada mudou."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "dados: base de endereços ($(date -u +%d/%m/%Y))"
+          # o branch pode ter andado enquanto baixava (leva uns 30 min)
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep 10; done
+          exit 1

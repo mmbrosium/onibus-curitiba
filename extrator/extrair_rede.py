@@ -89,7 +89,17 @@ for r in ler("stops.txt"):
         paradas[r["stop_id"]] = (float(r["stop_lat"]), float(r["stop_lon"]), r["stop_name"].strip())
     except ValueError:
         pass
-rotas = {r["route_id"]: r["route_long_name"].strip() for r in ler("routes.txt")}
+def nome_linha(n):
+    """Arruma o nome que vem do GTFS: "Interbairros Ii" -> "Interbairros II", "Cic/Cabral" -> "CIC / Cabral"."""
+    n = re.sub(r"\(\s+", "(", n.strip())
+    n = re.sub(r"\s*/\s*", " / ", n)
+    n = re.sub(r"\b(Ii|Iii|Iv|Vi|Vii|Viii)\b", lambda m: m.group(1).upper(), n)
+    n = re.sub(r"\b(Cic|Puc|Ufpr|Utfpr|Pucpr)\b", lambda m: m.group(1).upper(), n)
+    n = re.sub(r" (Do|Da|De|Dos|Das) ", lambda m: " " + m.group(1).lower() + " ", n)
+    return re.sub(r"\s+", " ", n)
+
+
+rotas = {r["route_id"]: nome_linha(r["route_long_name"]) for r in ler("routes.txt")}
 viagens = {r["trip_id"]: (r["route_id"], r["service_id"]) for r in ler("trips.txt")}
 
 print("lendo stop_times (demora um pouco)…")

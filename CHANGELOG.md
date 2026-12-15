@@ -2,6 +2,84 @@
 
 Formato baseado em "Keep a Changelog".
 
+## [0.22.0] — 2026-12-15
+### Adicionado
+- **Busca de rua e número no próprio aparelho, enquanto digita.** Um amigo do criador não
+  conseguiu achar o endereço do trabalho: o Nominatim só acha o número se ele estiver
+  cadastrado no OpenStreetMap, e muitos não estão (aí ele devolvia "a rua" no meio, às vezes
+  em 3 bairros). Agora:
+  - `extrator/extrair_enderecos.py` monta uma base com todas as ruas de Curitiba (desenho e
+    bairro) e os números já cadastrados (`dados/enderecos/`); o workflow "Atualizar endereços"
+    refaz todo mês.
+  - O app sugere as ruas enquanto você digita (aceita "Av. Pref.", "R. Cel.", sem acento, com
+    bairro ou CEP no fim) e mostra o bairro pra diferenciar ruas de mesmo nome.
+  - O número é achado no mapa: exato, ou entre o número conhecido logo abaixo e o logo acima
+    (Curitiba usa numeração métrica: o nº é a distância em metros desde o começo da rua).
+    Quando a posição é incerta, o app abre o mapa no lugar estimado pra você conferir e
+    arrastar, como "ajustar o pino" no Maps.
+  - O Nominatim continua pra lugares, empresas e outras cidades ("Procurar …"), agora com as
+    abreviações expandidas.
+- **Atraso típico** de cada linha por hora (`extrator/extrair_atraso.py`): cruza a
+  programação de cada ônibus (`tabelaVeiculo`, dados abertos da URBS) com o GPS dele e mede
+  quando ele saiu de verdade dos pontos de regulação (6 dias úteis, ~100 mil horários
+  conferidos). Aparece no cartão da rota ("costuma atrasar ~4 min"), no passo a passo
+  ("costuma passar ~4 min depois", "às vezes passa antes: chegue com folga", "costuma ser
+  pontual") e na tela da linha. Atualiza junto com o GPS, toda segunda.
+- **Uma página por linha** (`linhas/213.html` etc., 310 páginas + `linhas/index.html` +
+  `sitemap.xml`), geradas por `extrator/gerar_paginas.py`: horários de dias úteis, sábado e
+  domingo, paradas de cada sentido, "próximo ônibus hoje" e botão que abre a linha no app
+  (`?linha=213`). É pra quem pesquisa "horário linha 213" no Google cair no app.
+- Preparação pra Play Store (`docs/play-store.md`): `id`, atalhos e capturas de tela no
+  manifest; a versão da loja esconde o apoio por PIX (regra da loja).
+### Mudado
+- O nome continua "Ônibus Curitiba" até a marca ser verificada (a troca pra CuritiBus foi
+  desfeita).
+
+## [0.21.0] — 2026-12-13
+Pedidos de um amigo do criador, que testou o app como usuário.
+### Adicionado
+- **Aba Início**, que é a primeira tela do app. Tem um botão grande "Pra onde você vai?".
+  Com **casa e trabalho salvos**, mostra o ônibus pra pegar agora ("Saia em 3 min · ônibus às
+  07:29 em Terminal Boa Vista · chega ~08:14"). Se você está em casa, mostra só a ida ao
+  trabalho; se está no trabalho, só a volta. Também traz os ônibus perto de você, as suas
+  linhas e as rotas salvas.
+- **Nome da linha junto do número** em todo lugar: nos resultados ("213 São João › 250
+  Ligeirão Norte / Sul"), no detalhe, no "perto de você" e no aviso do número (toque longo /
+  leitor de tela). Corrigidos os nomes que vinham do GTFS ("Interbairros Ii" → "II",
+  "Cic" → "CIC", "/" com espaço).
+- **Trajeto da linha com ida e volta:** um botão **Trocar** inverte o sentido. A chave
+  **"Ver ida e volta juntas"** desenha os dois sentidos no mapa (a volta pontilhada) e mostra
+  as saídas dos dois terminais. Linhas com mais de 2 variações têm uma lista de sentidos.
+- **Ajustes de aparência, grátis:** tema **automático, claro ou escuro**, e **tamanho do texto**
+  (normal, grande, maior). O mapa acompanha o tema. Há um atalho na tela Início.
+- **Apoio em três valores (PIX com valor já preenchido)**, só enfeite:
+  - **R$ 1:** todas as cores por 1 mês. Vence no mesmo dia do mês seguinte; se esse dia não
+    existe, no último dia do mês (31/01 → 28/02).
+  - **R$ 5:** cores especiais (Jardim Botânico, Noite curitibana, Pinhão) e o selo do topo à
+    sua escolha, por 6 meses.
+  - **R$ 25:** tudo pra sempre, mais a cor Dourado e o nome no mural, se a pessoa quiser.
+  - Apoiar de novo soma: fica o nível mais alto e o prazo mais longo. Quem já tinha marcado
+    "Já apoiei" continua com as cores, sem vencimento.
+### Mudado
+- Abas: **Início · Rotas · Trajetos · Encontro** (a antiga "Linhas" virou "Trajetos").
+
+## [0.20.0] — 2026-12-11
+### Adicionado
+- **Mapa que gira e inclina**, como no Google Maps: dois dedos pra girar e pra inclinar
+  (no PC, botão direito ou Shift + setas). Quando o mapa está girado aparece a **bússola**:
+  um toque e o norte volta pra cima.
+- **Botão "mostrar a rota inteira"**: aparece depois que você mexe no mapa; um toque
+  reenquadra a rota (no guia ao vivo, centraliza em você).
+### Mudado
+- **O zoom que você deu fica.** Arrastar o painel pra cima ou pra baixo não reenquadra mais
+  o mapa se você já mexeu nele. O app só reenquadra sozinho quando abre uma rota nova ou
+  quando você pede.
+- O guia ao vivo não puxa o mapa pra sua posição enquanto você está explorando o mapa.
+- A rota passa **por baixo dos nomes** de ruas e bairros (dá pra ler o mapa).
+- Por dentro: `js/mapa.js` é uma camada única de mapa. Usa o MapLibre GL (vetorial) e, em
+  aparelho sem WebGL, o Leaflet com o mapa do OpenStreetMap. Sem internet, o mapa fica com
+  fundo liso e a rota continua aparecendo. O Leaflet só é baixado quando precisa.
+
 ## [0.19.0] — 2026-12-11
 ### Adicionado
 - **Tempos reais medidos pelo GPS dos ônibus.** `extrator/extrair_gps.py` lê os arquivos

@@ -74,6 +74,7 @@ function linkRota(o, d) {
   }
   return u.toString();
 }
+let LINHA_LINK = null;
 function leLink() {
   const q = new URLSearchParams(location.search);
   const lugar = v => {
@@ -82,6 +83,8 @@ function leLink() {
     if (!(lat > -27 && lat < -24 && lon > -51 && lon < -47)) return null;   // só região de Curitiba
     return { nome: (m[3] || "Local").slice(0, 80), lat, lon };
   };
+  // ?linha=213 (vem das páginas de cada linha): abre a linha quando a rede carregar
+  if (/^[\w-]{1,6}$/.test(q.get("linha") || "")) { LINHA_LINK = q.get("linha"); history.replaceState(null, "", location.pathname); return false; }
   const o = lugar(q.get("de")), d = lugar(q.get("para"));
   if (!o || !d) return false;
   estado.origem = o; estado.destino = d;
@@ -145,15 +148,21 @@ async function carrega() {
     const r = await fetch("dados/rede.json");
     REDE = new Roteador.Rede(await r.json());
     const tg = await gps; if (tg) REDE.usaTemposGPS(tg);
+    fetch("dados/atrasos.json").then(r => r.ok ? r.json() : null).then(j => { ATRASOS = j; }).catch(() => {});
     const m = REDE.meta, G = REDE.gps;
     $("#infoDados").innerHTML = `Tabela horária da URBS (GTFS, válida ${fmtData(m.feed_inicio)}–${fmtData(m.feed_fim)}). ` +
       `Horários com <b>~</b> são estimados entre os pontos de regulação da tabela` +
       (G && G.usados ? `, usando o tempo que os ônibus levaram de verdade entre as paradas (GPS da URBS, ${G.dias.length} dias úteis até ${fmtData(G.dias[G.dias.length - 1])}; ${G.usados} de ${G.total_padroes} percursos).` : ".");
     montaIndiceLugares();
+    // adianta o carregamento do mapa (MapLibre) enquanto a pessoa ainda está digitando
+    setTimeout(() => (window.requestIdleCallback || setTimeout)(() => Mapa.preCarrega()), 1500);
     renderLinhas("");
     planeja();
+    if ($("#v-inicio").classList.contains("on")) pintaInicio();
     renderEnc(true);
+    if (LINHA_LINK && idxLinha(LINHA_LINK) >= 0) { vaiAba("linhas"); abreLinha(idxLinha(LINHA_LINK)); LINHA_LINK = null; }
   } catch (e) {
+    console.error(e);
     $("#resultados").innerHTML = `<div class="vazio">Não consegui carregar a rede de ônibus.<br>Abra pelo endereço do GitHub Pages (não pelo arquivo solto).</div>`;
   }
 }
@@ -176,7 +185,14 @@ async function tracado(linhaIdx) {
 // ---------------------------------------------------------------- peças visuais
 function chip(li, extra = "") {
   const L = REDE.linhas[li], c = REDE.categorias[L.cat] || { cor: "#555", txt: "#fff" };
-  return `<span class="chip" style="background:${c.cor};color:${c.txt}">${ic("onibus")}${esc(L.id)}${extra}</span>`;
+  return `<span class="chip" style="background:${c.cor};color:${c.txt}" title="Linha ${esc(L.id)} · ${esc(L.nome)}" aria-label="Linha ${esc(L.id)}, ${esc(L.nome)}">${ic("onibus")}${esc(L.id)}${extra}</span>`;
+}
+// quem não guarda o número lembra do nome: "213 São João › 250 Ligeirão Norte / Sul"
+function nomesDaRota(j) {
+  const on = j.pernas.filter(p => p.tipo === "onibus");
+  if (!on.length) return "";
+  return `<div class="nomesL">${on.map(p => { const L = REDE.linhas[p.linha];
+    return `<span><b>${esc(L.id)}</b> ${esc(L.nome)}</span>`; }).join(`<i aria-hidden="true">›</i>`)}</div>`;
 }
 function chipAlt(perna) {
   const alts = REDE.alternativas(perna).filter(x => x !== perna.linha).slice(0, 2);
@@ -185,6 +201,23 @@ function chipAlt(perna) {
 }
 const corLinha = li => (REDE.categorias[REDE.linhas[li].cat] || {}).cor || "#555";
 const nomeP = s => REDE.pnome[s];
+// atraso típico da linha naquela hora (GPS x programação da URBS, dias úteis): {m, t, c} em minutos
+let ATRASOS = null;
+function atraso(li, min) {
+  if (!ATRASOS || !REDE) return null;
+  const a = ATRASOS.l[REDE.linhas[li].id], h = Math.floor(((min % 1440) + 1440) % 1440 / 60);
+  if (!a || a.m[h] == null) return null;
+  return { m: a.m[h], t: a.t[h], c: a.c[h] };
+}
+function textoAtraso(li, min, curto = false) {
+  const a = atraso(li, min); if (!a) return "";
+  const r = x => Math.round(x);
+  if (curto) return a.m >= 3 ? ` <span class="atrasoTxt">· costuma atrasar ~${r(a.m)} min</span>` : "";
+  if (a.m >= 2) return `Nesse horário costuma passar ~${r(a.m)} min depois${a.t >= a.m + 2 && a.t <= a.m + 12 ? ` (às vezes até ${r(a.t)})` : ""}.`;
+  if (a.c <= -2 && a.c >= -8) return `Às vezes passa até ${r(-a.c)} min antes do horário: chegue com folga.`;
+  if (a.t <= 3 && a.m >= -1) return "Nesse horário costuma ser pontual.";
+  return "";
+}
 const sentido = pi => { const p = REDE.padroes[pi]; return nomeP(p.s[p.s.length - 1]); };
 const minTxt = m => { m = Math.max(1, Math.round(m)); return m >= 60 ? `${Math.floor(m / 60)} h ${pad2(m % 60)} min` : `${m} min`; };
 
@@ -203,6 +236,7 @@ function pintaCampos() {
   }
 }
 
+// Aba Rotas sem origem/destino: lugares pra escolher rápido
 function mostraInicio() {
   const casa = fav("casa"), trab = fav("trabalho");
   let h = "";
@@ -214,23 +248,13 @@ function mostraInicio() {
   h += `<div class="secao">Lugares</div><div class="atalhos">
     <button class="atalho" data-at="casa">${ic("casa")}<div class="tx"><b>Casa</b><span>${casa ? esc(casa.nome) : "Toque pra definir"}</span></div></button>
     <button class="atalho" data-at="trabalho">${ic("trabalho")}<div class="tx"><b>Trabalho</b><span>${trab ? esc(trab.nome) : "Toque pra definir"}</span></div></button>`;
-  recentes().slice(0, 4).forEach((r, i) => {
+  recentes().slice(0, 5).forEach((r, i) => {
     h += `<button class="atalho" data-at="r${i}">${ic("recente")}<div class="tx"><b>${esc(r.nome)}</b><span>${esc(r.sub || "")}</span></div></button>`;
   });
-  h += `</div>`;
-  const tjs = trajetos();
-  if (tjs.length) h += `<div class="secao">Trajetos salvos</div><div class="atalhos">` + tjs.map((t, i) =>
-    `<button class="atalho" data-tj="${i}">${ic("estrela")}<div class="tx"><b>${esc(t.o.nome)} → ${esc(t.d.nome)}</b></div>${ic("seta")}</button>`).join("") + `</div>`;
-  const lf = REDE ? linhasFav().map(idxLinha).filter(i => i >= 0) : [];
-  if (lf.length) h += `<div class="secao">Suas linhas</div><div class="linhasFav">${lf.map(i => `<button data-lf="${i}">${chip(i)}<span>${esc(REDE.linhas[i].nome)}</span></button>`).join("")}</div>`;
-  h += `<div class="secao">Ônibus perto de você</div><div id="perto"></div>
-    <p class="nota">Rotas com as linhas da URBS, calculadas pela tabela horária oficial. Prioriza ônibus na porta em vez de caminhada longa.</p>`;
+  h += `</div>` + htmlRotasSalvas() +
+    `<p class="nota">Rotas com as linhas da URBS, calculadas pela tabela horária oficial e pelo tempo que os ônibus levaram de verdade nos últimos dias. Prioriza ônibus na porta em vez de caminhada longa.</p>`;
   $("#resultados").innerHTML = h;
-  pintaPerto();
-  $("#resultados").querySelectorAll("[data-tj]").forEach(b => b.onclick = () => {
-    const t = trajetos()[+b.dataset.tj]; estado.origem = t.o; estado.destino = t.d; salvaEstado(); planeja();
-  });
-  $("#resultados").querySelectorAll("[data-lf]").forEach(b => b.onclick = () => abreLinha(+b.dataset.lf));
+  ligaRotasSalvas($("#resultados"));
   $("#resultados").querySelectorAll("[data-at]").forEach(b => b.onclick = () => {
     const a = b.dataset.at;
     if (a === "ct") { estado.origem = casa; estado.destino = trab; }
@@ -247,6 +271,96 @@ function mostraInicio() {
     salvaEstado(); planeja();
   });
 }
+function htmlRotasSalvas() {
+  const tjs = trajetos();
+  return tjs.length ? `<div class="secao">Rotas salvas</div><div class="atalhos">` + tjs.map((t, i) =>
+    `<button class="atalho" data-tj="${i}">${ic("estrela")}<div class="tx"><b>${esc(t.o.nome)} → ${esc(t.d.nome)}</b></div>${ic("seta")}</button>`).join("") + `</div>` : "";
+}
+function ligaRotasSalvas(box) {
+  box.querySelectorAll("[data-tj]").forEach(b => b.onclick = () => {
+    const t = trajetos()[+b.dataset.tj]; estado.origem = t.o; estado.destino = t.d; salvaEstado(); vaiAba("rotas"); planeja();
+  });
+}
+
+// ---------------------------------------------------------------- aba Início
+// O que a pessoa mais quer saber ao abrir o app: "qual ônibus eu pego agora?"
+function pintaInicio() {
+  const box = $("#inicio"); if (!box) return;
+  const casa = fav("casa"), trab = fav("trabalho");
+  let h = `<button class="praOnde" id="btnPraOnde">${ic("busca")}<span>Pra onde você vai?</span></button>`;
+  if (casa || trab) h += `<div id="sugCT"></div>`;
+  else h += `<div class="cartaoConvite">${ic("casa")}<div><b>Salve sua casa e seu trabalho</b>
+      <span>Aí, toda vez que abrir o app, ele já mostra qual ônibus pegar agora.</span>
+      <div class="convBtns"><button class="btnSec" data-fav="casa">${ic("casa")}Casa</button><button class="btnSec" data-fav="trabalho">${ic("trabalho")}Trabalho</button></div></div></div>`;
+  const lf = REDE ? linhasFav().map(idxLinha).filter(i => i >= 0) : [];
+  h += `<div class="secao">Ônibus perto de você</div><div id="perto"></div>`;
+  if (lf.length) h += `<div class="secao">Suas linhas</div><div class="linhasFav">${lf.map(i => `<button data-lf="${i}">${chip(i)}<span>${esc(REDE.linhas[i].nome)}</span></button>`).join("")}</div>`;
+  h += htmlRotasSalvas();
+  h += `<button class="linkAjustes" id="btnAjustesIni">${ic("info")}<span>Texto maior, tema escuro e outros ajustes</span>${ic("seta")}</button>`;
+  box.innerHTML = h;
+  $("#btnAjustesIni").onclick = () => abreFolha("folhaInfo");
+  $("#btnPraOnde").onclick = () => { vaiAba("rotas"); abreLugar("destino"); };
+  box.querySelectorAll("[data-fav]").forEach(b => b.onclick = () => abreLugar("fav:" + b.dataset.fav));
+  box.querySelectorAll("[data-lf]").forEach(b => b.onclick = () => abreLinha(+b.dataset.lf));
+  ligaRotasSalvas(box);
+  pintaPerto();
+  pintaSugestoes();
+}
+let sugSeq = 0;
+let sugPos = null;
+async function pintaSugestoes() {
+  const box = $("#sugCT"); if (!box) return;
+  const casa = fav("casa"), trab = fav("trabalho"), seq = ++sugSeq;
+  if (!REDE) { box.innerHTML = `<div class="carregando">Carregando as linhas…</div>`; return; }
+  const aqui = POS && Date.now() - POS.t < 300000 ? { nome: "Onde você está", lat: POS.lat, lon: POS.lon, gps: true } : null;
+  sugPos = aqui;
+  const perto = (a, b) => a && b && Roteador.hav(a.lat, a.lon, b.lat, b.lon) < 400;
+  let alvos = [];
+  const ida = casa && trab && { tit: "Ir pro trabalho", ico: "trabalho", o: casa, d: trab };
+  const volta = casa && trab && { tit: "Ir pra casa", ico: "casa", o: trab, d: casa };
+  if (casa && trab) {
+    if (aqui && perto(aqui, casa)) alvos = [ida];
+    else if (aqui && perto(aqui, trab)) alvos = [volta];
+    else if (aqui) alvos = [{ ...volta, o: aqui }, { ...ida, o: aqui }];
+    else alvos = new Date().getHours() < 13 ? [ida, volta] : [volta, ida];
+  } else {
+    const f = casa || trab;
+    if (aqui && !perto(aqui, f)) alvos = [{ tit: casa ? "Ir pra casa" : "Ir pro trabalho", ico: casa ? "casa" : "trabalho", o: aqui, d: f }];
+  }
+  if (!alvos.length) {
+    box.innerHTML = `<div class="cartaoConvite">${ic(casa ? "trabalho" : "casa")}<div><b>Falta ${casa ? "o trabalho" : "a casa"}</b>
+      <span>Com os dois salvos, o app mostra o ônibus pra ir e pra voltar.</span>
+      <div class="convBtns"><button class="btnSec" data-fav="${casa ? "trabalho" : "casa"}">Definir ${casa ? "trabalho" : "casa"}</button></div></div></div>`;
+    box.querySelector("[data-fav]").onclick = e => abreLugar("fav:" + e.currentTarget.dataset.fav);
+    return;
+  }
+  box.innerHTML = alvos.map(a => `<div class="sugCard"><div class="sugTit">${ic(a.ico)}<b>${a.tit}</b><span>${a.o.gps ? "de onde você está" : "de " + esc(a.o.nome)}</span></div><div class="carregando">Procurando o melhor ônibus…</div></div>`).join("");
+  const agora = new Date();
+  try { await preparaServico(agora); } catch (e) { return; }
+  const t = agora.getHours() * 60 + agora.getMinutes();
+  const res = [];
+  for (const a of alvos) {
+    await new Promise(r => setTimeout(r, 20));
+    res.push(REDE.planejar(a.o, a.d, t, { perfil: estado.perfil }));
+  }
+  if (seq !== sugSeq || !$("#sugCT")) return;
+  box.innerHTML = alvos.map((a, k) => {
+    const j = res[k].opcoes[0];
+    const topo = `<div class="sugTit">${ic(a.ico)}<b>${a.tit}</b><span>${a.o.gps ? "de onde você está" : "de " + esc(a.o.nome)}</span></div>`;
+    if (!j) return `<div class="sugCard">${topo}<p class="nota">Sem ônibus agora pra esse trajeto.</p></div>`;
+    const b = j.pernas.find(p => p.tipo === "onibus"), falta = Math.round(j.saiDeCasa - t);
+    return `<button class="sugCard" data-sug="${k}">${topo}
+      <div class="cadeia">${cadeia(j)}</div>${nomesDaRota(j)}
+      <div class="sugQuando"><span class="em">${falta <= 0 ? "Saia agora" : `Saia em ${falta} min`}</span> · ônibus às <b>${hm(b.sai)}</b> em ${esc(nomeP(b.de))}</div>
+      <div class="sugRodape">Chega ~${hm(j.chega)} · ${minTxt(j.dur)}<span class="verMais" data-mais="${k}">outras opções ›</span></div></button>`;
+  }).join("");
+  box.querySelectorAll("[data-sug]").forEach(el => el.onclick = e => {
+    const k = +el.dataset.sug, a = alvos[k];
+    if (e.target.closest("[data-mais]")) { estado.origem = a.o; estado.destino = a.d; estado.quando = null; salvaEstado(); vaiAba("rotas"); return planeja(); }
+    abreRota(res[k].opcoes[0], a.o, a.d);
+  });
+}
+
 // ---------------------------------------------------------------- perto de mim (próximos ônibus)
 let POS = null;          // última posição do GPS { lat, lon, t }
 const agoraMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
@@ -281,13 +395,15 @@ async function pintaPerto(pedir = false) {
     $("#btnPerto").onclick = () => pintaPerto(true);
     return;
   }
+  // a sugestão de casa/trabalho depende de onde a pessoa está: refaz quando a posição chega ou muda
+  if (ref === POS && (!sugPos || Roteador.hav(sugPos.lat, sugPos.lon, POS.lat, POS.lon) > 150)) pintaSugestoes();
   await preparaServico(new Date());
   const t = agoraMin();
   const pts = REDE.pontosPerto(ref.lat, ref.lon, 600, 4);
   if (!pts.length) { box.innerHTML = `<p class="nota">Nenhum ponto de ônibus a menos de 600 m de ${esc(de)}.</p>`; return; }
   box.innerHTML = pts.map((p, n) => {
     const ps = REDE.partidasNaParada(p.paradas, t, 60, 2).slice(0, 4);
-    const linhas = ps.length ? ps.map(g => `<div class="partida">${chip(g.linha)}<span class="para">${esc(nomeP(g.para))}</span>
+    const linhas = ps.length ? ps.map(g => `<div class="partida">${chip(g.linha)}<span class="para"><b>${esc(REDE.linhas[g.linha].nome)}</b><small>sentido ${esc(nomeP(g.para))}</small></span>
         <span class="quando"><b>${emMin(g.horas[0], t)}</b>${g.horas[1] ? ` · ${emMin(g.horas[1], t)}` : ""}</span></div>`).join("")
       : `<div class="partida vaziaP">Sem ônibus na próxima hora</div>`;
     return `<button class="pontoPerto" data-pp="${n}"><div class="ppTopo">${ic(p.tipo === "ponto" ? "pino" : "onibus")}<b>${esc(p.nome)}</b>
@@ -296,15 +412,15 @@ async function pintaPerto(pedir = false) {
   box.querySelectorAll("[data-pp]").forEach(b => b.onclick = () => abrePonto(pts[+b.dataset.pp], ref));
 }
 // atualiza os minutos enquanto a tela inicial está aberta
-setInterval(() => { if ($("#perto") && !document.hidden && !pilha.length) pintaPerto(); }, 30000);
+setInterval(() => { if ($("#perto") && !document.hidden && !pilha.length && $("#v-inicio").classList.contains("on")) { pintaPerto(); pintaSugestoes(); } }, 30000);
 
 async function abrePonto(p, ref) {
   abreTela("telaDetalhe");
   painelEstado("meio", false);
-  preparaMapa();
+  await preparaMapa();
   const pts = p.paradas.map(ptP);
-  p.paradas.forEach(s => L.marker(ptP(s), { icon: mkIcone("mkParada"), interactive: false }).addTo(camada));
-  if (ref) { L.marker([ref.lat, ref.lon], { icon: mkIcone("mkPonta o"), interactive: false }).addTo(camada); pts.push([ref.lat, ref.lon]); }
+  p.paradas.forEach(s => mapa.marca(ptP(s), mkHtml("mkParada")));
+  if (ref) { mapa.marca([ref.lat, ref.lon], mkHtml("mkPonta o")); pts.push([ref.lat, ref.lon]); }
   enquadra(pts);
   await preparaServico(new Date());
   const t = agoraMin();
@@ -359,7 +475,7 @@ function rodapeCartao(j) {
   const { t0, agora } = ULTIMO;
   const b = j.pernas.find(p => p.tipo === "onibus");
   const falta = Math.round(j.saiDeCasa - t0);
-  let txt = `Ônibus às <b>${hm(b.sai)}</b> em <b>${esc(nomeP(b.de))}</b>`;
+  let txt = `Ônibus às <b>${hm(b.sai)}</b> em <b>${esc(nomeP(b.de))}</b>${textoAtraso(b.linha, b.sai, true)}`;
   if (agora) txt = (falta <= 0 ? `<span class="em">Saia agora</span> · ` : `<span class="em">Saia em ${falta} min</span> · `) + txt;
   else txt = `Saia às <b>${hm(j.saiDeCasa)}</b> · ` + txt;
   const onibus = j.pernas.filter(p => p.tipo === "onibus");
@@ -388,7 +504,7 @@ function renderResultados() {
       h += `<button class="cartao${dest ? " temDestaque" : ""}" data-op="${i}">
         ${dest ? `<div class="destaques">${dest}</div>` : ""}
         <div class="cTopo"><span class="cDur">${minTxt(j.dur)}</span><span class="cChega">· chega ~${hm(j.chega)} · ${ape < 1 ? "quase sem andar" : ape + " min a pé"}</span><span class="selos">${selo}</span></div>
-        <div class="cadeia">${cadeia(j)}</div>
+        <div class="cadeia">${cadeia(j)}</div>${nomesDaRota(j)}
         <div class="cRodape">${rodapeCartao(j)}</div></button>`;
     });
   } else {
@@ -432,12 +548,15 @@ function abreLugar(alvo) {
   $("#lugarDica").textContent = alvo.startsWith("fav:") ? "Fica salvo só neste aparelho." : "";
   listaLugar("");
   abreTela("telaLugar");
+  if (window.Enderecos && !Enderecos.pronto()) Enderecos.carrega().then(() => {
+    const v = $("#lugarInput").value.trim(); if (v) listaLugar(v);
+  }).catch(() => { /* sem a base: fica só o Nominatim */ });
   setTimeout(() => inp.focus(), 80);
 }
 function itemLugar(icone, nome, sub, acao, extra = "") {
   return `<button class="lugar" data-ac="${esc(acao)}">${icone}<div class="tx"><b>${esc(nome)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div>${extra}</button>`;
 }
-let LUGARES_ATUAIS = [];
+let LUGARES_ATUAIS = [], RUA_NUM = null;
 function listaLugar(q, enderecos) {
   const box = $("#lugarLista");
   LUGARES_ATUAIS = [];
@@ -457,7 +576,15 @@ function listaLugar(q, enderecos) {
       if (rc.length) { h += `<div class="grupoTit">Recentes</div>`; rc.forEach(r => h += itemLugar(ic("recente"), r.nome, r.sub, add(r))); }
     }
   } else {
-    if (q.length >= 3) h += itemLugar(ic("busca", "ic ac"), `Buscar endereço “${q}”`, "Rua e número, lugar, bairro…", "nominatim");
+    // ruas de Curitiba (base no aparelho): aparecem enquanto digita
+    const ruas = window.Enderecos && Enderecos.pronto() ? Enderecos.busca(q, 5) : { ruas: [] };
+    RUA_NUM = ruas.num;
+    if (ruas.ruas.length) {
+      h += `<div class="grupoTit">Ruas</div>`;
+      ruas.ruas.forEach(r => h += itemLugar(ic("pino"), ruas.num ? `${r.nome}, ${ruas.num}` : r.nome,
+        (r.bairros || "Curitiba") + (ruas.num ? "" : " · toque e digite o número"), "r" + r.i));
+    }
+    if (q.length >= 3) h += itemLugar(ic("busca", "ic ac"), `Procurar “${q}”`, ruas.ruas.length ? "Lugares, empresas, outras cidades" : "Rua e número, lugar, empresa, bairro…", "nominatim");
     if (enderecos) {
       h += `<div class="grupoTit">Endereços</div>`;
       if (!enderecos.length) h += `<p class="nota">Nada encontrado. Tente "Rua, número, bairro".</p>`;
@@ -483,7 +610,7 @@ async function buscaEndereco(q) {
   let out = [];
   try {
     const u = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=br" +
-      "&viewbox=-49.65,-25.15,-48.95,-25.75&bounded=1&q=" + encodeURIComponent(q);
+      "&viewbox=-49.65,-25.15,-48.95,-25.75&bounded=1&q=" + encodeURIComponent(window.Enderecos ? Enderecos.expande(q) : q);
     const j = await (await fetch(u, { headers: { "Accept-Language": "pt-BR" } })).json();
     out = (Array.isArray(j) ? j : []).map(x => {
       const a = x.address || {};
@@ -501,11 +628,31 @@ function escolheAcao(ac) {
   if (ac === "nominatim") return buscaEndereco($("#lugarInput").value.trim());
   if (ac.startsWith("fav:")) return abreLugar(ac);
   if (ac[0] === "l") return defineLugar(LUGARES_ATUAIS[+ac.slice(1)]);
+  if (ac[0] === "r") return escolheRua(+ac.slice(1));
+}
+// rua da base local: sem número, completa o campo e espera o número; com número, acha o ponto
+async function escolheRua(i) {
+  const inp = $("#lugarInput");
+  if (!RUA_NUM) {
+    inp.value = Enderecos.rua(i).nome + ", ";
+    inp.focus();
+    listaLugar(inp.value.trim());
+    $("#lugarDica").textContent = "Agora digite o número.";
+    return;
+  }
+  $("#lugarLista").innerHTML = `<div class="carregando">Achando o número…</div>`;
+  let l;
+  try { l = await Enderecos.localiza(i, RUA_NUM); } catch (e) { return buscaEndereco(inp.value.trim()); }
+  if (l.conf === "exato" || l.conf === "bom") return defineLugar({ nome: l.nome, sub: l.sub, lat: l.lat, lon: l.lon });
+  // posição incerta: mostra no mapa pra pessoa conferir (como "ajustar o pino")
+  abrePick({ lat: l.lat, lon: l.lon, nome: l.nome, sub: l.sub,
+    aviso: l.conf === "rua" ? `Não temos a numeração dessa rua. Arraste o mapa até o nº ${RUA_NUM}.` : `O nº ${RUA_NUM} fica mais ou menos aqui. Arraste se precisar.` });
 }
 function defineLugar(l) {
   const lugar = { nome: l.nome, sub: l.sub || "", lat: l.lat, lon: l.lon, gps: !!l.gps };
   if (alvoLugar.startsWith("fav:")) {
     salvaFav(alvoLugar.slice(4), lugar);
+    pintaInicio();
   } else if (alvoLugar.startsWith("enc:")) {
     ENC.pessoas[+alvoLugar.slice(4)] = lugar;
     if (!lugar.gps) addRecente(lugar);
@@ -529,55 +676,31 @@ function usaGps() {
     { enableHighAccuracy: true, timeout: 12000 });
 }
 let mapaPick = null;
-function abrePick() {
+let PICK = null;
+async function abrePick(ponto) {
+  PICK = ponto || null;
+  $("#pickAviso").textContent = ponto ? ponto.aviso : "Arraste o mapa até o pino ficar no lugar certo.";
   abreTela("telaPick");
-  if (!mapaPick) {
-    mapaPick = L.map("mapaPick", { zoomControl: false }).setView(CENTRO, 14);
-    tiles(mapaPick);
-  }
-  const ref = estado.origem || estado.destino;
-  setTimeout(() => { mapaPick.invalidateSize(); if (ref) mapaPick.setView([ref.lat, ref.lon], 15); }, 60);
+  const ref = ponto || estado.origem || estado.destino, z = ponto ? 17 : 15;
+  if (!mapaPick) mapaPick = await Mapa.cria("mapaPick", { centro: ref ? [ref.lat, ref.lon] : CENTRO, zoom: ref ? z : 14 });
+  setTimeout(() => { mapaPick.redimensiona(); if (ref) mapaPick.vai([ref.lat, ref.lon], z); }, 60);
 }
 $("#pickOk").onclick = () => {
-  const c = mapaPick.getCenter();
-  const perto = REDE ? REDE.perto(c.lat, c.lng, 300)[0] : null;
-  const nome = perto ? "Perto de " + REDE.pnome[perto[0]] : "Ponto no mapa";
+  if (!mapaPick) return;
+  const [lat, lon] = mapaPick.centro();
+  const perto = REDE ? REDE.perto(lat, lon, 300)[0] : null;
+  const nome = PICK ? PICK.nome : perto ? "Perto de " + REDE.pnome[perto[0]] : "Ponto no mapa";
+  const sub = PICK ? PICK.sub : "Escolhido no mapa";
+  PICK = null;
   fechaTela();
-  defineLugar({ nome, sub: "Escolhido no mapa", lat: c.lat, lon: c.lng });
+  defineLugar({ nome, sub, lat, lon });
 };
 let tLugar;
 $("#lugarInput").addEventListener("input", e => { clearTimeout(tLugar); tLugar = setTimeout(() => listaLugar(e.target.value.trim()), 120); });
 $("#lugarInput").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.value.trim().length >= 3) buscaEndereco(e.target.value.trim()); });
 
 // ---------------------------------------------------------------- mapa do detalhe
-let mapa = null, camada = null;
-// Mapa base: vetorial do OpenFreeMap (gratuito, sem limite de uso, mais nítido e leve por
-// tela) via MapLibre, carregado só quando um mapa abre. Sem WebGL ou se falhar: OSM raster.
-let VETOR = null;
-function temWebGL() {
-  try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; }
-}
-function carregaVetor() {
-  if (!VETOR) VETOR = (async () => {
-    if (!temWebGL()) throw new Error("sem WebGL");
-    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "libs/maplibre/maplibre-gl.css"; document.head.appendChild(css);
-    await carregaScript("libs/maplibre/maplibre-gl.js");
-    await carregaScript("libs/maplibre/leaflet-maplibre-gl.js");
-  })();
-  return VETOR;
-}
-const escuro = () => matchMedia("(prefers-color-scheme: dark)").matches;
-function tiles(m) {
-  const raster = () => L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(m);
-  const limite = new Promise((_, erro) => setTimeout(() => erro(new Error("demorou")), 8000));
-  Promise.race([carregaVetor(), limite]).then(() => {
-    m._gl = L.maplibreGL({
-      style: `https://tiles.openfreemap.org/styles/${escuro() ? "dark" : "positron"}`,
-      attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-    }).addTo(m);
-  }).catch(raster);
-}
-
+let mapa = null;
 // Caminhada (e bicicleta) pelas ruas: OSRM público do FOSSGIS (routing.openstreetmap.de).
 // Desenha a linha reta na hora e troca pelo caminho de verdade quando chegar.
 const RUAS = new Map();
@@ -596,38 +719,56 @@ function caminhoRua(a, b, modo = "foot") {
 function linhaPeRua(a, b, modo = "foot") {
   const pl = linhaPe([a, b]);
   if (Roteador.hav(a[0], a[1], b[0], b[1]) < 40) return pl;
-  caminhoRua(a, b, modo).then(c => { if (c && c.pts.length > 1) pl.setLatLngs([a, ...c.pts, b]); });
+  caminhoRua(a, b, modo).then(c => { if (c && c.pts.length > 1) pl.pontos([a, ...c.pts, b]); });
   return pl;
 }
-function preparaMapa() {
+// O mapa (js/mapa.js) é criado na primeira vez que abre. "mexido" = a pessoa deu zoom,
+// arrastou ou girou: aí o app para de reenquadrar sozinho (o painel sobe/desce sem mudar o
+// zoom) até ela tocar em "mostrar a rota inteira" ou abrir outra rota.
+let mexido = false;
+async function preparaMapa() {
   if (!mapa) {
-    mapa = L.map("mapa", { zoomControl: false }).setView(CENTRO, 13);
-    tiles(mapa);
-    camada = L.layerGroup().addTo(mapa);
-    mapa.on("click", () => { if (painelAtual === "alto") painelEstado("meio"); });
+    mapa = await Mapa.cria("mapa", { centro: CENTRO, zoom: 13 });
+    mapa.aoClicar(() => { if (painelAtual === "alto") painelEstado("meio"); });
+    mapa.aoMexer(() => { mexido = true; pintaBotoesMapa(); });
+    mapa.aoGirar(pintaBotoesMapa);
   }
-  camada.clearLayers();
-  setTimeout(() => mapa.invalidateSize(), 50);
+  mapa.limpa(); mapa.limpa("perto");
+  setTimeout(() => mapa.redimensiona(), 50);
 }
-const mkIcone = (cls, style = "") => L.divIcon({ className: "mk", html: `<div class="${cls}" style="${style}"></div>`, iconSize: [18, 18], iconAnchor: [9, 9] });
+const mkHtml = (cls, style = "") => `<div class="${cls}" style="${style}"></div>`;
 const ptP = s => [REDE.lat[s], REDE.lon[s]];
-function linhaOnibus(pts, cor) {
-  L.polyline(pts, { color: "#fff", weight: 9, opacity: .95, lineCap: "round", lineJoin: "round" }).addTo(camada);
-  return L.polyline(pts, { color: cor, weight: 5.5, opacity: 1, lineCap: "round", lineJoin: "round" }).addTo(camada);
+const linhaOnibus = (pts, cor) => mapa.linha(pts, { cor, largura: 5.5, contorno: true });
+const linhaPe = pts => mapa.linha(pts, { cor: "#2563eb", largura: 4, opacidade: .9, pontilhado: true });
+// parte do mapa que fica livre (o painel cobre o pé da tela no celular)
+function folgaMapa() {
+  if (telaLarga()) return { top: 70, left: 24, right: 60, bottom: 20 };
+  // altura FINAL do painel (não a do meio da animação); no "alto" o mapa quase some,
+  // então enquadra como se estivesse no meio
+  const H = $("#telaDetalhe").clientHeight || innerHeight;
+  const p = alturaPainel(painelAtual === "alto" ? "meio" : painelAtual);
+  return { top: 70, left: 24, right: 60, bottom: Math.min(p + 16, H - 170) };
 }
-const linhaPe = pts => L.polyline(pts, { color: "#2563eb", weight: 4, opacity: .9, dashArray: "1,9", lineCap: "round" }).addTo(camada);
 // enquadra o trajeto na parte do mapa que fica visível acima do painel
 let ultEnquadre = null;
 function enquadra(pts) {
-  if (pts) { if (!pts.length) return; ultEnquadre = L.latLngBounds(pts); }
-  if (!ultEnquadre) return;
-  setTimeout(() => {
-    mapa.invalidateSize();
-    const lado = telaLarga();
-    const baixo = lado ? 20 : $("#painel").getBoundingClientRect().height + 16;
-    mapa.fitBounds(ultEnquadre, { paddingTopLeft: [24, 70], paddingBottomRight: [24, baixo], maxZoom: 17 });
-  }, 80);
+  if (pts) { if (!pts.length) return; ultEnquadre = pts; mexido = false; pintaBotoesMapa(); }
+  if (!ultEnquadre || !mapa) return;
+  setTimeout(() => { mapa.redimensiona(); mapa.enquadra(ultEnquadre, folgaMapa(), 17); }, 80);
 }
+// bússola (aparece com o mapa girado/inclinado) e "mostrar a rota inteira" (depois de mexer)
+function pintaBotoesMapa() {
+  if (!mapa) return;
+  const r = mapa.rumo(), girado = Math.abs(r) > 0.5 || mapa.inclinacao() > 0.5;
+  $("#btnBussola").hidden = !girado;
+  $("#btnBussola").querySelector("svg").style.transform = `rotate(${-r}deg)`;
+  $("#btnEnquadra").hidden = !mexido;
+}
+$("#btnBussola").onclick = () => mapa && mapa.norte();
+$("#btnEnquadra").onclick = () => {
+  mexido = false; pintaBotoesMapa();
+  if (GUIA && GUIA.pos) mapa.vai(GUIA.pos, 17, folgaMapa()); else enquadra();
+};
 
 // ---------------------------------------------------------------- painel arrastável (como no Maps)
 // 3 alturas: "baixo" (só o resumo, mapa em foco), "meio" (padrão), "alto" (passo a passo inteiro).
@@ -650,7 +791,7 @@ function painelEstado(est, reenquadra = true) {
   if (telaLarga()) { p.style.height = ""; return; }
   p.style.height = alturaPainel(est) + "px";
   $("#painelAlca").setAttribute("aria-label", est === "alto" ? "Recolher" : "Expandir");
-  if (reenquadra) setTimeout(() => enquadra(), 260);
+  if (reenquadra && !mexido) setTimeout(() => enquadra(), 260);
 }
 (function arrastaPainel() {
   const p = $("#painel"), alca = $("#painelAlca");
@@ -693,10 +834,10 @@ function painelEstado(est, reenquadra = true) {
 async function abreRota(j, lo = estado.origem, ld = estado.destino, extraTopo = "") {
   abreTela("telaDetalhe");
   painelEstado("meio", false);
-  preparaMapa();
+  await preparaMapa();
   const o = [lo.lat, lo.lon], d = [ld.lat, ld.lon];
-  L.marker(o, { icon: mkIcone("mkPonta o"), interactive: false }).addTo(camada);
-  L.marker(d, { icon: mkIcone("mkPonta d"), interactive: false }).addTo(camada);
+  mapa.marca(o, mkHtml("mkPonta o"));
+  mapa.marca(d, mkHtml("mkPonta d"));
   renderPassos(j, lo, ld, extraTopo);
   enquadra(await desenhaJornada(j, o, d));
 }
@@ -715,7 +856,7 @@ async function desenhaJornada(j, o, d) {
         const pts = reg ? reg.shape.slice(reg.si[t.de], reg.si[t.ate] + 1) : REDE.padroes[t.p].s.slice(t.de, t.ate + 1).map(ptP);
         linhaOnibus(pts, cor); todos.push(...pts);
       }
-      [p.de, p.ate].forEach(s => L.marker(ptP(s), { icon: mkIcone("mkParada", `--cor:${cor}`), interactive: false }).addTo(camada));
+      [p.de, p.ate].forEach(s => mapa.marca(ptP(s), mkHtml("mkParada", `--cor:${cor}`), { titulo: nomeP(s) }));
     }
   }
   return todos;
@@ -733,7 +874,7 @@ function paradasDoTrecho(p) {
 function renderPassos(j, o = estado.origem, d = estado.destino, extraTopo = "") {
   const selo = j.passagens === 1 ? `<span class="selo ok">1 passagem</span>` : `<span class="selo aviso">${j.passagens} passagens</span>`;
   let h = extraTopo + `<div class="resumo"><div class="cTopo"><span class="cDur">${minTxt(j.dur)}</span><span class="cChega">· ${hm(j.saiDeCasa)} → ~${hm(j.chega)}</span><span class="selos">${selo}</span></div>
-    <div class="cadeia">${cadeia(j)}</div></div>
+    <div class="cadeia">${cadeia(j)}</div>${nomesDaRota(j)}</div>
     <div class="barraRes det"><button id="btnGuia" class="prim">${ic("navegar")}<span>Iniciar</span></button>
       <button id="btnCompOp">${ic("compartilhar")}<span>Compartilhar</span></button></div><ol class="passos">`;
   h += `<li class="passo ponta"><div class="hr">${hm(j.saiDeCasa)}</div><div class="eixo" style="--cor:#14171f"><span class="no"></span></div>
@@ -769,7 +910,7 @@ function renderPassos(j, o = estado.origem, d = estado.destino, extraTopo = "") 
       h += `<li class="passo" style="--cor:${cor}"><div class="hr ${p.regSai ? "" : "est"}">${p.regSai ? "" : "~"}${hm(p.sai)}</div><div class="eixo"><span class="no"></span></div>
         <div class="ct"><b>${esc(nomeP(p.de))}</b>${espAntes}
           <div>${chip(p.linha)} <span class="d">${esc(L.nome)}</span></div>
-          <div class="d">Sentido ${esc(sentido(p.trechos[p.trechos.length - 1].p))} · ${par.length - 1} paradas · ~${minTxt(p.chega - p.sai)}</div>
+          <div class="d">Sentido ${esc(sentido(p.trechos[p.trechos.length - 1].p))} · ${par.length - 1} paradas · ~${minTxt(p.chega - p.sai)}</div>${(t => t ? `<div class="d atrasoTxt">${t}</div>` : "")(textoAtraso(p.linha, p.sai))}
           ${altTxt}
           <button class="verParadas" data-par="${idx}">Ver paradas ${ic("baixo", "ic sm")}</button>
           <ol class="paradasLista" id="par${idx}">${par.slice(1, -1).map(x => `<li><span class="h">~${hm(x.h)}</span>${esc(nomeP(x.s))}</li>`).join("")}</ol>
@@ -792,13 +933,13 @@ function renderPassos(j, o = estado.origem, d = estado.destino, extraTopo = "") 
   $("#painelCorpo").querySelectorAll("[data-par]").forEach(b => b.onclick = () => $("#par" + b.dataset.par).classList.toggle("on"));
 }
 
-function abreDireto(modo) {
+async function abreDireto(modo) {
   const o = estado.origem, d = estado.destino, r = ULTIMO.res[modo === "bike" ? "bike" : "andar"];
   abreTela("telaDetalhe");
-  preparaMapa();
+  await preparaMapa();
   const po = [o.lat, o.lon], pd = [d.lat, d.lon];
-  L.marker(po, { icon: mkIcone("mkPonta o"), interactive: false }).addTo(camada);
-  L.marker(pd, { icon: mkIcone("mkPonta d"), interactive: false }).addTo(camada);
+  mapa.marca(po, mkHtml("mkPonta o"));
+  mapa.marca(pd, mkHtml("mkPonta d"));
   const m = modo === "bike" ? "bike" : "foot";
   linhaPeRua(po, pd, m);
   enquadra([po, pd]);
@@ -915,16 +1056,15 @@ async function abreEncontro(k, jaAberta) {
   const e = ENC.res[k];
   if (!jaAberta) abreTela("telaDetalhe");
   painelEstado("meio", false);
-  preparaMapa();
+  await preparaMapa();
   const pt = [e.pt.lat, e.pt.lon], todos = [pt];
   for (const r of e.rotas) {
     const o = [r.pessoa.lat, r.pessoa.lon];
     if (r.j) todos.push(...await desenhaJornada(r.j, o, pt));
     else { linhaPeRua(o, pt); todos.push(o); }
   }
-  e.rotas.forEach(r => L.marker([r.pessoa.lat, r.pessoa.lon], { interactive: false,
-    icon: L.divIcon({ className: "mk", html: bolaP(r.i), iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(camada));
-  L.marker(pt, { interactive: false, icon: L.divIcon({ className: "mk", html: `<div class="mkEncontro">${ic("grupo")}</div>`, iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(camada);
+  e.rotas.forEach(r => mapa.marca([r.pessoa.lat, r.pessoa.lon], bolaP(r.i), { tam: 24 }));
+  mapa.marca(pt, `<div class="mkEncontro">${ic("grupo")}</div>`, { tam: 34, z: 5 });
   enquadra(todos);
   $("#painelCorpo").innerHTML = `<div class="resumo"><div class="cTopo"><span class="encNome grande">${esc(e.pt.nome)}</span></div>
       <div class="cRodape">${esc(e.lugar.sub)} · todo mundo chega até <b>~${hm(e.ultimo)}</b></div></div>
@@ -944,7 +1084,7 @@ async function abreEncontro(k, jaAberta) {
     const lugarP = { ...r.pessoa, nome: `${nomePessoa(r.i)} · ${r.pessoa.nome}` };
     if (r.j) abreRota(r.j, lugarP, e.lugar, volta);
     else {
-      preparaMapa(); linhaPeRua([r.pessoa.lat, r.pessoa.lon], pt); enquadra([[r.pessoa.lat, r.pessoa.lon], pt]);
+      mapa.limpa(); linhaPeRua([r.pessoa.lat, r.pessoa.lon], pt); enquadra([[r.pessoa.lat, r.pessoa.lon], pt]);
       $("#painelCorpo").innerHTML = volta + `<div class="resumo"><div class="cTopo"><span class="cDur">${minTxt(r.pe)}</span><span class="cChega">a pé até ${esc(e.pt.nome)}</span></div></div>`;
       $("#painelCorpo").querySelector("[data-volta-enc]").onclick = () => abreEncontro(k, true);
     }
@@ -965,7 +1105,6 @@ async function compartilhaEnc(e) {
   } catch (err) { /* cancelou */ }
 }
 
-let camadaPerto = null;
 async function buscaPerto(e) {
   const box = $("#pertoLista");
   box.innerHTML = `<div class="carregando">Procurando cafés, restaurantes e shoppings…</div>`;
@@ -988,9 +1127,8 @@ async function buscaPerto(e) {
     box.innerHTML = `<p class="nota">Não consegui buscar os lugares agora (o serviço do OpenStreetMap pode estar ocupado). Tente de novo em instantes.</p>`;
     return;
   }
-  if (camadaPerto) camadaPerto.clearLayers(); else camadaPerto = L.layerGroup().addTo(mapa);
-  itens.forEach(x => L.circleMarker([x.lat, x.lon], { radius: 6, color: "#fff", weight: 2, fillColor: "#0e9f6e", fillOpacity: 1 })
-    .bindTooltip(esc(x.nome)).addTo(camadaPerto));
+  mapa.limpa("perto");
+  itens.forEach(x => mapa.bolinha([x.lat, x.lon], { raio: 6, cor: "#fff", fundo: "#0e9f6e", titulo: x.nome }, "perto"));
   box.innerHTML = itens.length ? `<div class="tit3">Perto do ponto</div><ul class="pertoLista">${itens.map(x => `<li>
       <b>${esc(x.nome)}</b><span>${TIPOS_LUGAR[x.tipo] || "Lugar"} · ${Math.max(1, Math.round(x.m * Roteador.SINUOSO / Roteador.ANDAR))} min a pé</span></li>`).join("")}</ul>
       <p class="nota">Lugares do OpenStreetMap — pode faltar algum.</p>`
@@ -1014,7 +1152,7 @@ $("#buscaLinha").addEventListener("input", e => renderLinhas(e.target.value));
 async function abreLinha(li) {
   abreTela("telaDetalhe");
   painelEstado("meio", false);
-  preparaMapa();
+  await preparaMapa();
   const agora = new Date();
   await preparaServico(agora);
   const t = agora.getHours() * 60 + agora.getMinutes();
@@ -1025,34 +1163,73 @@ async function abreLinha(li) {
   pads.forEach(pi => { const s = sentido(pi); if (!vistos.has(s)) { vistos.add(s); dirs.push(pi); } });
   const tr = await tracado(li);
   const L0 = REDE.linhas[li], cor = corLinha(li);
+  const ptsDe = pi => { const reg = tr.find(x => x.p === pi); return reg ? reg.shape : REDE.padroes[pi].s.map(ptP); };
+  // o sentido contrário: aquele que começa mais perto de onde este termina
+  const contrario = pi => {
+    const fim = ptP(REDE.padroes[pi].s[REDE.padroes[pi].s.length - 1]);
+    let best = null, bm = Infinity;
+    dirs.forEach(d => { if (d === pi) return; const m = distM(fim, ptP(REDE.padroes[d].s[0])); if (m < bm) { bm = m; best = d; } });
+    return best;
+  };
+  const saidasDe = pi => {
+    const p = REDE.padroes[pi], ts = (REDE.partidas[pi] || []).filter(x => x < 1440 + 240);
+    const unicos = [...new Set(ts.map(x => x % 1440))].sort((a, b) => a - b), prox = REDE.proxViagem(pi, p.b, t);
+    return { base: p.s[p.b], prox, html: unicos.map(x => `<span class="${prox !== null && x === prox % 1440 ? "prox" : ""}">${hm(x)}</span>`).join("") || `<span>sem saídas hoje</span>` };
+  };
+  const paradasDe = pi => {
+    const p = REDE.padroes[pi], dep = REDE.proxViagem(pi, p.b, t);
+    return { dep, html: `<ol class="paradasLinha" style="--cor:${cor}">${p.s.map((s, i) => `<li class="${p.reg.has(i) ? "reg" : ""}"><span class="bola"></span>${esc(nomeP(s))}
+        <span class="h">${dep !== null ? (p.reg.has(i) ? "" : "~") + hm(REDE.horaNa(pi, i, dep)) : ""}</span></li>`).join("")}</ol>` };
+  };
+  let ambos = LS.get("oc_idaVolta", false);
   const mostra = pi => {
-    camada.clearLayers();
-    const p = REDE.padroes[pi];
-    const reg = tr.find(x => x.p === pi);
-    const pts = reg ? reg.shape : p.s.map(ptP);
+    mapa.limpa();
+    const p = REDE.padroes[pi], volta = dirs.length > 1 ? contrario(pi) : null, juntos = ambos && volta !== null;
+    const pts = ptsDe(pi);
+    let todos = pts;
+    if (juntos) {
+      const pv = ptsDe(volta);
+      mapa.linha(pv, { cor, largura: 4.5, opacidade: .75, pontilhado: true });
+      REDE.padroes[volta].s.forEach(s => mapa.bolinha(ptP(s), { raio: 3, cor, fundo: "#fff", titulo: nomeP(s) + " (volta)" }));
+      todos = pts.concat(pv);
+    }
     linhaOnibus(pts, cor);
-    p.s.forEach((s, i) => L.circleMarker(ptP(s), { radius: p.reg.has(i) ? 5 : 3.5, color: cor, weight: 2, fillColor: "#fff", fillOpacity: 1 })
-      .bindTooltip(esc(nomeP(s))).addTo(camada));
-    enquadra(pts);
-    const ts = (REDE.partidas[pi] || []).filter(x => x < 1440 + 240);
-    const unicos = [...new Set(ts.map(x => x % 1440))].sort((a, b) => a - b);
-    const prox = REDE.proxViagem(pi, p.b, t);
-    const base = p.s[p.b];
-    const sts = unicos.map(x => `<span class="${prox !== null && x === prox % 1440 ? "prox" : ""}">${hm(x)}</span>`).join("");
-    const dep = prox;
+    p.s.forEach((s, i) => mapa.bolinha(ptP(s), { raio: p.reg.has(i) ? 5 : 3.5, cor, fundo: "#fff", titulo: nomeP(s) }));
+    enquadra(todos);
+    const sd = saidasDe(pi), pa = paradasDe(pi);
     const fv = ehLinhaFav(li);
+    const de = nomeP(p.s[0]);
+    // seletor de sentido: com 2 sentidos é um botão que troca; com mais (variações), uma lista
+    const seletor = dirs.length < 2 ? `<div class="sentidoBox"><div class="sentidoAtual"><small>Sentido</small><b>${esc(sentido(pi))}</b></div></div>`
+      : dirs.length === 2 ? `<div class="sentidoBox"><div class="sentidoAtual"><small>Indo para</small><b>${esc(sentido(pi))}</b><span>saindo de ${esc(de)}</span></div>
+          <button class="btnTroca" id="btnTroca" aria-label="Trocar o sentido: ver indo para ${esc(sentido(volta))}">${ic("trocar")}<span>Trocar</span></button></div>`
+      : `<div class="segm vertical" id="segDir" role="radiogroup" aria-label="Sentido">${dirs.map(d => `<button role="radio" aria-checked="${d === pi}" data-pi="${d}" class="${d === pi ? "on" : ""}">→ ${esc(sentido(d))}</button>`).join("")}</div>`;
+    const chave = volta !== null ? `<label class="chave"><input type="checkbox" role="switch" id="chkAmbos"${juntos ? " checked" : ""}><span class="trilho" aria-hidden="true"></span>
+        <span>Ver ida e volta juntas</span></label>` : "";
+    let corpo;
+    if (juntos) {
+      const sv = saidasDe(volta), pv = paradasDe(volta);
+      corpo = `<p class="legenda" style="--cor:${cor}"><span><i class="tr"></i>Ida → ${esc(sentido(pi))}</span><span><i class="tr pont"></i>Volta → ${esc(sentido(volta))}</span></p>
+      <div class="tit3">Saídas hoje de ${esc(nomeP(sd.base))} (ida)</div><div class="saidas">${sd.html}</div>
+      <div class="tit3">Saídas hoje de ${esc(nomeP(sv.base))} (volta)</div><div class="saidas">${sv.html}</div>
+      <details class="dobra"><summary>Paradas da ida (${p.s.length})${pa.dep !== null ? ` · viagem das ${hm(pa.dep)}` : ""}</summary>${pa.html}</details>
+      <details class="dobra"><summary>Paradas da volta (${REDE.padroes[volta].s.length})${pv.dep !== null ? ` · viagem das ${hm(pv.dep)}` : ""}</summary>${pv.html}</details>`;
+    } else {
+      const at = sd.prox !== null ? textoAtraso(li, sd.prox) : "";
+      corpo = `<div class="tit3">Saídas hoje de ${esc(nomeP(sd.base))}</div><div class="saidas">${sd.html}</div>${at ? `<p class="atrasoLinha">Próxima saída (${hm(sd.prox)}): ${at.charAt(0).toLowerCase() + at.slice(1)}</p>` : ""}
+      <div class="tit3">Paradas${pa.dep !== null ? ` · próxima viagem (${hm(pa.dep)})` : ""}</div>${pa.html}`;
+    }
     $("#painelCorpo").innerHTML = `<div class="linhaCab">${chip(li)}<div><b>${esc(L0.nome)}</b><span>${esc((REDE.categorias[L0.cat] || {}).nome || "")}</span></div>
       <button class="btnFav${fv ? " on" : ""}" id="btnFavL" aria-label="${fv ? "Tirar dos favoritos" : "Favoritar linha"}" aria-pressed="${fv}">${ic(fv ? "estrela" : "estrelaV")}</button></div>
-      ${dirs.length > 1 ? `<div class="segm" id="segDir">${dirs.map(d => `<button data-pi="${d}" class="${d === pi ? "on" : ""}">→ ${esc(sentido(d))}</button>`).join("")}</div>` : ""}
-      <div class="tit3">Saídas hoje de ${esc(nomeP(base))}</div>
-      <div class="saidas">${sts || `<span>sem saídas hoje</span>`}</div>
-      <div class="tit3">Paradas${dep !== null ? ` · próxima viagem (${hm(dep)})` : ""}</div>
-      <ol class="paradasLinha" style="--cor:${cor}">${p.s.map((s, i) => `<li class="${p.reg.has(i) ? "reg" : ""}"><span class="bola"></span>${esc(nomeP(s))}
-        <span class="h">${dep !== null ? (p.reg.has(i) ? "" : "~") + hm(REDE.horaNa(pi, i, dep)) : ""}</span></li>`).join("")}</ol>
+      ${seletor}${chave}${corpo}
       <p class="estimado">Bolinha cheia = ponto de regulação (horário de tabela). As outras têm horário estimado.</p>
       <a class="reportar" href="${linkProblema(`Problema na linha ${L0.id}`, `- Linha ${L0.id} ${L0.nome}, sentido ${sentido(pi)}`)}" target="_blank" rel="noopener">${ic("info", "ic sm")}Algo errado nesta linha? Avise</a>`;
-    const sd = $("#segDir");
-    if (sd) sd.querySelectorAll("button").forEach(b => b.onclick = () => mostra(+b.dataset.pi));
+    const sg = $("#segDir");
+    if (sg) sg.querySelectorAll("button").forEach(b => b.onclick = () => mostra(+b.dataset.pi));
+    const bt = $("#btnTroca");
+    if (bt) bt.onclick = () => { mostra(volta); const n = $("#btnTroca"); if (n) n.focus(); };
+    const ck = $("#chkAmbos");
+    if (ck) ck.onchange = () => { ambos = ck.checked; LS.set("oc_idaVolta", ambos); mostra(pi); const n = $("#chkAmbos"); if (n) n.focus(); };
     $("#btnFavL").onclick = () => { alternaLinhaFav(li); mostra(pi); renderLinhas($("#buscaLinha").value); };
   };
   if (dirs.length) mostra(dirs[0]);
@@ -1132,11 +1309,10 @@ function atualizaGuia() {
   if (!GUIA) return;
   const t = agoraMin(), e = GUIA.et[GUIA.k], bom = GUIA.pos && GUIA.prec < 100;
   if (GUIA.pos && mapa) {
-    if (!GUIA.marcador) GUIA.marcador = L.marker(GUIA.pos, { icon: mkIcone("mkEu"), interactive: false, zIndexOffset: 1000 }).addTo(mapa);
-    else GUIA.marcador.setLatLng(GUIA.pos);
-    // mapa acompanha a pessoa quando ela sai da parte visível
-    if (!telaLarga() && !mapa.getBounds().pad(-0.2).contains(GUIA.pos)) mapa.panTo(GUIA.pos);
-    else if (telaLarga() && !mapa.getBounds().contains(GUIA.pos)) mapa.panTo(GUIA.pos);
+    if (!GUIA.marcador) GUIA.marcador = mapa.marca(GUIA.pos, mkHtml("mkEu"), { z: 1000 }, "eu");
+    else GUIA.marcador.move(GUIA.pos);
+    // mapa acompanha a pessoa quando ela sai da parte visível (se ela não estiver mexendo no mapa)
+    if (!mexido && !mapa.visivel(GUIA.pos, 60)) mapa.vai(GUIA.pos, null, folgaMapa());
   }
   if (e.tipo === "ir") {
     if (GUIA.k === 0 && t >= GUIA.j.saiDeCasa - 2 && t < GUIA.j.saiDeCasa + 5) avisa("sair", "Hora de sair", `Vá até ${e.nome}.`);
@@ -1244,15 +1420,39 @@ addEventListener("keydown", e => {
   if (folhaAberta) fechaFolha(); else if (pilha.length) fechaTela();
 });
 
-$("#abas").addEventListener("click", e => {
-  const v = e.target.closest("button")?.dataset.v; if (!v) return;
+function vaiAba(v) {
   document.querySelectorAll("#abas button").forEach(b => { b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-selected", b.dataset.v === v); });
   document.querySelectorAll(".vista").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
-});
+  if (v === "inicio") pintaInicio();
+  try { sessionStorage.setItem("oc_aba", v); } catch (e) { /* modo privado */ }
+  scrollTo(0, 0);
+}
+$("#abas").addEventListener("click", e => { const v = e.target.closest("button")?.dataset.v; if (v) vaiAba(v); });
 $("#campoO").onclick = () => abreLugar("origem");
 $("#campoD").onclick = () => abreLugar("destino");
 $("#btnTrocar").onclick = () => { [estado.origem, estado.destino] = [estado.destino, estado.origem]; salvaEstado(); planeja(); };
 $("#btnInfo").onclick = () => abreFolha("folhaInfo");
+// ---------------------------------------------------------------- aparência (grátis pra todo mundo)
+// tema claro/escuro/automático e tamanho do texto; o script no <head> aplica antes de pintar
+function aplicaAparencia() {
+  const d = document.documentElement, m = LS.get("oc_modo", ""), l = LS.get("oc_letra", "");
+  const antes = d.dataset.modo || "";
+  if (m) d.dataset.modo = m; else delete d.dataset.modo;
+  if (l) d.dataset.letra = l; else delete d.dataset.letra;
+  const escuro = m ? m === "escuro" : matchMedia("(prefers-color-scheme: dark)").matches;
+  const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = escuro ? "#0d0f14" : "#14171f";
+  [["#segModo", "m", m], ["#segLetra", "l", l]].forEach(([sel, k, v]) => $(sel).querySelectorAll("button").forEach(b => {
+    const on = b.dataset[k] === v; b.classList.toggle("on", on); b.setAttribute("aria-checked", on);
+  }));
+  // o mapa escolhe o desenho (claro/escuro) quando é criado: refaz na próxima vez que abrir
+  if (antes !== (m || "")) {
+    if (mapa) { try { mapa.destroi(); } catch (e) { /* ok */ } mapa = null; }
+    if (mapaPick) { try { mapaPick.destroi(); } catch (e) { /* ok */ } mapaPick = null; }
+  }
+}
+$("#segModo").querySelectorAll("button").forEach(b => b.onclick = () => { LS.set("oc_modo", b.dataset.m); aplicaAparencia(); });
+$("#segLetra").querySelectorAll("button").forEach(b => b.onclick = () => { LS.set("oc_letra", b.dataset.l); aplicaAparencia(); });
+aplicaAparencia();
 
 // quando
 let modoHora = "agora";
@@ -1288,30 +1488,75 @@ $("#opcoesPerfil").onclick = e => {
   estado.perfil = p; LS.set("oc_perfil", p); fechaFolha(); planeja(); if (ENC.res) calculaEnc();
 };
 
-if (location.hash === "#linhas") $("#abas button[data-v=linhas]").click();
-if (location.hash === "#encontro") $("#abas button[data-v=encontro]").click();
+if (location.hash === "#linhas" || location.hash === "#trajetos") vaiAba("linhas");
+if (location.hash === "#encontro") vaiAba("encontro");
+if (location.hash === "#rotas") vaiAba("rotas");
 // ---------------------------------------------------------------- apoio (doação voluntária, só enfeite)
-const TEMAS = [
-  { id: "", nome: "Padrão", cor: "#0e9f6e" },
-  { id: "ipe", nome: "Ipê amarelo", cor: "#d99a06" },
-  { id: "ipe-roxo", nome: "Ipê roxo", cor: "#8b5cf6" },
-  { id: "araucaria", nome: "Araucária", cor: "#3f7d4e" },
-  { id: "tubo", nome: "Tubo", cor: "#2563eb" },
-  { id: "por-do-sol", nome: "Pôr do sol", cor: "#ea580c" },
+// Apoio por PIX em três valores, tudo só enfeite (nada de rota, horário ou função fica pago).
+// Funciona na confiança: a pessoa diz que apoiou e o app guarda no aparelho até quando vale.
+//   R$ 1  → cores do app por 1 mês (vence no mesmo dia do mês seguinte; 31/01 → 28 ou 29/02)
+//   R$ 5  → + cores especiais e escolha do selo, por 6 meses
+//   R$ 25 → tudo, pra sempre, + cor exclusiva Dourado
+const NIVEIS = [
+  { v: 1, nome: "Cafezinho", meses: 1, txt: "Todas as cores do app por 1 mês" },
+  { v: 5, nome: "Passagem", meses: 6, txt: "Cores especiais e selo à sua escolha, por 6 meses" },
+  { v: 25, nome: "Apoiador fiel", meses: 0, txt: "Tudo pra sempre + a cor Dourado e seu nome no mural (se quiser)" },
 ];
-let APOIO = null;
-const apoiador = () => LS.get("oc_apoiador", false) === true;
-function aplicaTema() {
-  const t = apoiador() ? LS.get("oc_tema", "") : "";
-  if (t) document.documentElement.dataset.tema = t; else delete document.documentElement.dataset.tema;
-  $("#seloApoiador").hidden = !apoiador();
+const TEMAS = [
+  { id: "", nome: "Padrão", cor: "#0e9f6e", nivel: 0 },
+  { id: "ipe", nome: "Ipê amarelo", cor: "#d99a06", nivel: 1 },
+  { id: "ipe-roxo", nome: "Ipê roxo", cor: "#8b5cf6", nivel: 1 },
+  { id: "araucaria", nome: "Araucária", cor: "#3f7d4e", nivel: 1 },
+  { id: "tubo", nome: "Tubo", cor: "#2563eb", nivel: 1 },
+  { id: "por-do-sol", nome: "Pôr do sol", cor: "#ea580c", nivel: 1 },
+  { id: "jardim", nome: "Jardim Botânico", cor: "#0f766e", nivel: 5 },
+  { id: "noite", nome: "Noite curitibana", cor: "#4f46e5", nivel: 5 },
+  { id: "pinhao", nome: "Pinhão", cor: "#9a5b2a", nivel: 5 },
+  { id: "dourado", nome: "Dourado", cor: "#b8860b", nivel: 25 },
+];
+const SELOS_AP = [{ id: "coracao", nome: "coração", nivel: 1 }, { id: "estrela", nome: "estrela", nivel: 5 }, { id: "onibus", nome: "ônibus", nivel: 5 }];
+let APOIO = null, NIVEL_ESC = 5;
+const hojeISO = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+// mesmo dia daqui a n meses; se o mês não tem esse dia, o último dia dele
+function maisMeses(iso, n) {
+  const [a, m, d] = iso.split("-").map(Number);
+  const alvo = new Date(a, m - 1 + n, 1), ult = new Date(alvo.getFullYear(), alvo.getMonth() + 1, 0).getDate();
+  return hojeISO(new Date(alvo.getFullYear(), alvo.getMonth(), Math.min(d, ult)));
 }
-// PIX "copia e cola" (BR Code, padrão do Banco Central), sem valor fixo
-function pixCopiaCola(chave, nome, cidade) {
+const fmtDia = iso => iso.split("-").reverse().join("/");
+// apoio guardado: {nivel, desde, ate} (ate = null: pra sempre). Quem marcou "Já apoiei"
+// antes dos valores (v0.17–v0.20) continua com as cores, sem vencimento.
+function apoio() {
+  let a = LS.get("oc_apoio", null);
+  if (!a && LS.get("oc_apoiador", false) === true) { a = { nivel: 1, desde: hojeISO(), ate: null }; LS.set("oc_apoio", a); }
+  return a;
+}
+const apoioAtivo = () => { const a = apoio(); return a && (!a.ate || a.ate >= hojeISO()) ? a : null; };
+const nivelAtivo = () => (apoioAtivo() || { nivel: 0 }).nivel;
+const apoiador = () => nivelAtivo() > 0;
+function registraApoio(v) {
+  const n = NIVEIS.find(x => x.v === v), hoje = hojeISO(), at = apoioAtivo();
+  const ate = n.meses ? maisMeses(hoje, n.meses) : null;
+  // apoiar de novo soma: fica o nível mais alto e o prazo mais longo
+  const novo = at ? { nivel: Math.max(at.nivel, v), desde: at.desde, ate: !at.ate || !ate ? null : (at.ate > ate ? at.ate : ate) }
+    : { nivel: v, desde: hoje, ate };
+  LS.set("oc_apoio", novo);
+}
+function aplicaTema() {
+  const nv = nivelAtivo(), t = TEMAS.find(x => x.id === LS.get("oc_tema", ""));
+  const id = t && t.nivel <= nv ? t.id : "";
+  if (id) document.documentElement.dataset.tema = id; else delete document.documentElement.dataset.tema;
+  const sl = SELOS_AP.find(x => x.id === LS.get("oc_selo", "coracao") && x.nivel <= nv) || SELOS_AP[0];
+  $("#seloApoiador").hidden = !nv;
+  $("#seloApoiador").innerHTML = ic(sl.id);
+  $("#seloApoiador").dataset.selo = sl.id;
+}
+// PIX "copia e cola" (BR Code, padrão do Banco Central); valor opcional (campo 54)
+function pixCopiaCola(chave, nome, cidade, valor) {
   const limpa = (x, n) => (x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 ]/g, "").toUpperCase().slice(0, n).trim();
   const campo = (id, v) => id + String(v.length).padStart(2, "0") + v;
   const conta = campo("00", "br.gov.bcb.pix") + campo("01", chave.trim());
-  let p = campo("00", "01") + campo("26", conta) + campo("52", "0000") + campo("53", "986") + campo("58", "BR") +
+  let p = campo("00", "01") + campo("26", conta) + campo("52", "0000") + campo("53", "986") + (valor ? campo("54", valor.toFixed(2)) : "") + campo("58", "BR") +
     campo("59", limpa(nome, 25) || "APOIO") + campo("60", limpa(cidade, 15) || "CURITIBA") + campo("62", campo("05", "***")) + "6304";
   let crc = 0xFFFF;
   for (let i = 0; i < p.length; i++) {
@@ -1326,45 +1571,77 @@ function carregaScript(src) {
 async function abreApoio() {
   abreFolha("folhaApoio");
   if (!APOIO) APOIO = await fetch("dados/apoio.json").then(r => r.json()).catch(() => ({}));
-  const box = $("#apoioFormas");
-  let h = "";
-  if (APOIO.pix) {
-    const codigo = pixCopiaCola(APOIO.pix, APOIO.pix_nome, APOIO.pix_cidade);
-    h += `<div class="pixBox"><div class="pixQr" id="pixQr"></div>
-      <div class="pixTx"><b>PIX</b><span>Aponte a câmera do app do banco ou copie o código. Você escolhe o valor.</span>
-      <button class="btnSec" id="btnCopiaPix">${ic("copiar")}Copiar código PIX</button></div></div>`;
-    box.innerHTML = h + (APOIO.link ? `<a class="btnSec" href="${esc(APOIO.link)}" target="_blank" rel="noopener">${ic("coracao")}Apoiar pelo ${esc(APOIO.link_nome || "site")}</a>` : "");
-    $("#btnCopiaPix").onclick = async () => {
-      try { await navigator.clipboard.writeText(codigo); $("#btnCopiaPix").lastChild.textContent = "Copiado!"; }
-      catch (e) { prompt("Copie o código PIX:", codigo); }
-    };
-    try {
-      if (!window.qrcode) await carregaScript("libs/qrcode/qrcode.js");
-      const q = qrcode(0, "M"); q.addData(codigo); q.make();
-      $("#pixQr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
-    } catch (e) { $("#pixQr").remove(); }
-  } else if (APOIO.link) {
-    box.innerHTML = `<a class="btnSec" href="${esc(APOIO.link)}" target="_blank" rel="noopener">${ic("coracao")}Apoiar pelo ${esc(APOIO.link_nome || "site")}</a>`;
-  } else {
-    box.innerHTML = `<p class="emBreve">As formas de apoio (PIX) vão aparecer aqui em breve.</p>`;
-  }
+  pintaApoio();
   const nomes = APOIO.apoiadores || [];
   $("#mural").innerHTML = nomes.length ? `<h3>Mural de apoiadores 💛</h3><p>${nomes.map(esc).join(" · ")}</p>` : "";
   pintaTemas();
 }
+async function pintaApoio() {
+  const box = $("#apoioFormas");
+  if (!APOIO.pix && !APOIO.link) { box.innerHTML = `<p class="emBreve">As formas de apoio (PIX) vão aparecer aqui em breve.</p>`; return; }
+  const n = NIVEIS.find(x => x.v === NIVEL_ESC);
+  let h = `<div class="niveis" role="radiogroup" aria-label="Valor do apoio">${NIVEIS.map(x => `<button role="radio" aria-checked="${x.v === NIVEL_ESC}" class="nivel${x.v === NIVEL_ESC ? " on" : ""}" data-v="${x.v}">
+      <b>R$ ${x.v}</b><span>${x.txt}</span></button>`).join("")}</div>`;
+  if (APOIO.pix) {
+    const codigo = pixCopiaCola(APOIO.pix, APOIO.pix_nome, APOIO.pix_cidade, NIVEL_ESC);
+    h += `<div class="pixBox"><div class="pixQr" id="pixQr"></div>
+      <div class="pixTx"><b>PIX de R$ ${NIVEL_ESC},00</b><span>Aponte a câmera do app do banco ou copie o código. O valor já vem preenchido.</span>
+      <button class="btnSec" id="btnCopiaPix">${ic("copiar")}Copiar código PIX</button></div></div>
+      <button class="btnPrim" id="btnJaApoiei">${ic("check")}Já fiz o PIX de R$ ${NIVEL_ESC}</button>
+      <p class="sub">Outro valor? <button class="linkTxt" id="btnChaveLivre">Copie o PIX sem valor</button> e marque acima o valor mais perto do que você deu, pra baixo.</p>`;
+    if (APOIO.link) h += `<a class="btnSec" href="${esc(APOIO.link)}" target="_blank" rel="noopener">${ic("coracao")}Apoiar pelo ${esc(APOIO.link_nome || "site")}</a>`;
+    box.innerHTML = h;
+    $("#btnCopiaPix").onclick = async () => {
+      try { await navigator.clipboard.writeText(codigo); $("#btnCopiaPix").lastChild.textContent = "Copiado!"; }
+      catch (e) { prompt("Copie o código PIX:", codigo); }
+    };
+    $("#btnChaveLivre").onclick = async () => {
+      const livre = pixCopiaCola(APOIO.pix, APOIO.pix_nome, APOIO.pix_cidade);
+      try { await navigator.clipboard.writeText(livre); $("#btnChaveLivre").textContent = "copiado!"; } catch (e) { prompt("Copie o código PIX:", livre); }
+    };
+    try {
+      if (!window.qrcode) await carregaScript("libs/qrcode/qrcode.js");
+      const q = qrcode(0, "M"); q.addData(codigo); q.make();
+      if ($("#pixQr")) $("#pixQr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: `QR Code do PIX de R$ ${NIVEL_ESC}` });
+    } catch (e) { if ($("#pixQr")) $("#pixQr").remove(); }
+  } else {
+    h += `<a class="btnSec" href="${esc(APOIO.link)}" target="_blank" rel="noopener">${ic("coracao")}Apoiar pelo ${esc(APOIO.link_nome || "site")}</a>
+      <button class="btnPrim" id="btnJaApoiei">${ic("check")}Já apoiei com R$ ${NIVEL_ESC}</button>`;
+    box.innerHTML = h;
+  }
+  box.querySelectorAll(".nivel").forEach(b => b.onclick = () => { NIVEL_ESC = +b.dataset.v; pintaApoio(); const nb = box.querySelector(`.nivel[data-v="${NIVEL_ESC}"]`); if (nb) nb.focus(); });
+  $("#btnJaApoiei").onclick = () => { registraApoio(NIVEL_ESC); aplicaTema(); pintaTemas(); $("#estadoApoio").scrollIntoView({ behavior: "smooth", block: "nearest" }); };
+}
 function pintaTemas() {
-  const ok = apoiador(), atual = LS.get("oc_tema", "");
-  $("#temas").innerHTML = TEMAS.map(t => `<button class="tema${ok && t.id === atual ? " on" : ""}" data-t="${t.id}" ${ok ? "" : "disabled"}>
-    <span class="bolaT" style="background:${t.cor}"></span>${t.nome}</button>`).join("");
-  $("#btnJaApoiei").hidden = ok;
-  $("#apoioNota").textContent = ok ? "Valeu demais pelo apoio! 💛 Escolha uma cor acima." : "Funciona na confiança: não pedimos comprovante e nada sai do seu aparelho.";
+  const nv = nivelAtivo(), a = apoio(), at = apoioAtivo(), atual = LS.get("oc_tema", ""), selo = LS.get("oc_selo", "coracao");
+  const bloq = t => t.nivel > nv;
+  $("#temas").innerHTML = TEMAS.map(t => `<button class="tema${!bloq(t) && t.id === (document.documentElement.dataset.tema || "") ? " on" : ""}" data-t="${t.id}" ${bloq(t) ? "disabled" : ""}
+      aria-pressed="${!bloq(t) && t.id === atual}"><span class="bolaT" style="background:${t.cor}"></span>${t.nome}${bloq(t) ? `<small>R$ ${t.nivel}</small>` : ""}</button>`).join("");
+  $("#selos").innerHTML = `<span class="sub">Selo no topo:</span>` + SELOS_AP.map(x => `<button class="tema selo${x.nivel <= nv && x.id === selo ? " on" : ""}" data-s="${x.id}" ${x.nivel > nv ? "disabled" : ""} aria-label="Selo ${x.nome}">${ic(x.id)}${x.nivel > nv ? `<small>R$ ${x.nivel}</small>` : ""}</button>`).join("");
+  let est;
+  if (at) est = `<b>Valeu demais pelo apoio! 💛</b> Nível R$ ${at.nivel} · ${at.ate ? `vale até ${fmtDia(at.ate)}` : "pra sempre"}. Escolha uma cor acima.`;
+  else if (a && a.ate) est = `Seu apoio valeu até ${fmtDia(a.ate)}. Obrigado! As cores voltaram ao padrão; o tema claro e escuro continuam grátis nos ajustes.`;
+  else est = `Funciona na confiança: não pedimos comprovante e nada sai do seu aparelho. O tema claro e escuro e o texto maior são grátis, nos ajustes.`;
+  $("#estadoApoio").innerHTML = est;
 }
 $("#temas").onclick = e => {
   const b = e.target.closest("button[data-t]"); if (!b || b.disabled) return;
   LS.set("oc_tema", b.dataset.t); aplicaTema(); pintaTemas();
 };
-$("#btnJaApoiei").onclick = () => { LS.set("oc_apoiador", true); aplicaTema(); pintaTemas(); };
+$("#selos").onclick = e => {
+  const b = e.target.closest("button[data-s]"); if (!b || b.disabled) return;
+  LS.set("oc_selo", b.dataset.s); aplicaTema(); pintaTemas();
+};
 $("#btnApoio").onclick = abreApoio;
+// Aberto pelo app da Play Store (TWA): a loja não permite doação por fora dela, então o apoio
+// some nessa versão (pelo site continua igual). Ver docs/play-store.md.
+const DA_LOJA = (() => {
+  try {
+    if (document.referrer.startsWith("android-app://")) sessionStorage.setItem("oc_loja", "1");
+    return sessionStorage.getItem("oc_loja") === "1";
+  } catch (e) { return document.referrer.startsWith("android-app://"); }
+})();
+if (DA_LOJA) { $("#btnApoio").hidden = true; $("#btnApoioSobre").hidden = true; }
 $("#btnApoioSobre").onclick = () => { fechaFolha(); setTimeout(abreApoio, 250); };
 aplicaTema();
 
@@ -1394,7 +1671,8 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
 renderEnc(false);
-leLink();
+const veioDeLink = leLink();
 pintaCampos();
 mostraInicio();
+vaiAba(veioDeLink || (estado.origem && estado.destino && sessionStorage.getItem("oc_aba") === "rotas") ? "rotas" : "inicio");
 carrega();

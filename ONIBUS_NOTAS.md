@@ -34,7 +34,18 @@ genéricos.
 - **Código aberto, licença GPLv3** (escolhida em 07/12): qualquer um pode fazer *fork* e somar, mantendo aberto.
 - **Doação voluntária, estilo Shattered Pixel Dungeon:** quem apoia ganha só **cosmético**
   (tema de cores, selo de apoiador, nome na página de agradecimento), nunca vantagem de uso.
-  Feito na v0.17 (`dados/apoio.json`); falta a chave PIX/link (chave aleatória, não CPF).
+  Feito na v0.17 (`dados/apoio.json`, chave PIX aleatória configurada). **v0.21: três valores**
+  (pedido de 13/12): R$ 1 = cores por 1 mês (vence no mesmo dia do mês seguinte, com ajuste no
+  fim do mês); R$ 5 = cores especiais + selo, 6 meses; R$ 25 = tudo pra sempre + Dourado +
+  mural. Claro/escuro e texto maior são **grátis** pra todos.
+- **Comercializar depois (ideia do criador, 13/12, não decidido):** "inicialmente gratuito, paga
+  se quiser, se pagar tem coisa exclusiva" (F2P). Hoje tudo é na confiança, no aparelho. Para
+  conferir pagamento ou ter algo exclusivo de verdade é preciso servidor e login (LGPD). A GPLv3
+  permite vender e cobrar por serviço, mas o código continua aberto.
+- **Nome: CuritiBus é o preferido (13/12), mas só entra depois de verificado** (15/12: INPI,
+  domínio, lojas de app). Até lá o app continua "Ônibus Curitiba". A troca já foi feita uma vez
+  e desfeita (commit "Revert Novo nome: CuritiBus"): pra aplicar, é só reverter esse revert.
+  O criador viu que o "Curitiba Já" (app geral da prefeitura) tem transporte, mas copia o Maps.
 - **Site + app, celular + PC, tudo interligado.** Hospedado no **GitHub Pages**. O "app" é o
   próprio site instalado (PWA) — feito na v0.16.0.
 - **Dados do usuário só no aparelho (localStorage)** por enquanto. **Login/cadastro fica pra
@@ -51,17 +62,57 @@ genéricos.
   o que exatamente.
 - Textos do app e commits em português. Interface no estilo Moovit, mobile first.
 
-## Onde paramos (11/12/2026)
-- **v0.19.0** pronta no PR (junto com a v0.18.0 do painel arrastável). Pedido do criador:
-  "façamos isso tudo" → tempos reais do GPS, chegar até às X, ônibus perto de você, guia ao
-  vivo, favoritos, compartilhar por link, caminhada pelas ruas, mapa OpenFreeMap,
-  privacidade/termos, reportar problema, avisos de feriado/tabela vencida, acessibilidade,
-  levantamento da RMC e do tempo real (`docs/rmc-e-tempo-real.md`).
-- A atualização automática **funcionou** (11/12: a main recebeu o GTFS novo sozinha).
-- **Ainda confirmar com o criador:** se o "não desce como no Maps" era o painel (feito na
-  v0.18.0) ou outra coisa.
+## Onde paramos (15/12/2026)
+- O criador mandou fazer "tudo de uma vez, menos o nome" (nome só depois de verificar).
+- Retorno do amigo: **não achou o endereço do trabalho**. Causa: o Nominatim só acha o número
+  se ele estiver no OpenStreetMap; senão devolve a rua inteira (às vezes em 3 bairros) ou
+  nada ("Av. Pref."). Solução na v0.22: base própria de ruas + números (OSM) e busca no
+  aparelho enquanto digita, com o número estimado entre os conhecidos e mapa pra conferir.
+  **Não precisa pedir nada ao Google**: a API de endereços deles é paga por uso, a chave ficaria
+  exposta no site e os termos não deixam usar o resultado num mapa que não seja o do Google.
+- Ainda vale perguntar ao amigo **o que ele digitou** (sem mandar o endereço pra cá se não
+  quiser) pra testar o caso dele.
+- v0.22 também: atraso típico por linha/hora, uma página por linha pro Google, preparo da Play
+  Store (bloqueado por nome + domínio).
+- Testado com endereços reais (Av. Sete de Setembro 3165, Av. Pref. Erasto Gaertner 1000, R. Pe.
+  Agostinho 1500, Comendador Araújo 143…): acha o número certo ou estima bem. Ajustes do fim do
+  dia: rua de outra cidade com o mesmo nome (XV de Novembro de São José) vai pra depois e mostra a
+  cidade; com número digitado ganha o trecho da rua que tem aquela numeração (Mateus Leme tem dois
+  trechos); "Rua 24 de Maio" não vira "Rua, nº 24"; "13 de maio" acha "Treze de Maio".
+- Download da Geofabrik às vezes falha no GitHub Actions: o workflow tenta 6 vezes.
+
+## Onde paramos (13/12/2026)
+- O amigo do criador testou e deu retorno. Pediu: nome do ônibus junto do número; uma tela
+  inicial ("tá meio off"); ida/volta com um botão liga/desliga e uma visão "consolidada";
+  uma aba "Trajetos"; sugestões de ônibus depois de salvar casa e trabalho; acessibilidade
+  para jovens, adultos e idosos, "sem capacitismo"; apoio em 3 valores. Tudo isso entrou na
+  **v0.21.0**.
+- Falta o criador escolher o **nome** do app e testar no celular dele e com o amigo.
+
+## Onde paramos antes (11/12/2026, tarde)
+- v0.19.0 no ar (PR #16 mergeado). O criador testou e pediu: **manter o zoom ao arrastar o
+  painel**, **mapa girável** e **botão do norte**, "como no Maps". Feito na **v0.20.0**
+  (MapLibre nativo via `js/mapa.js`, bússola, "mostrar a rota inteira").
+- Testes feitos no Chromium **emulando iPhone 13** (tela/toque/user agent). Não é o Safari de
+  verdade: o WebKit não está instalado no ambiente. Android: o criador testa no celular dele.
+- O criador vai pedir pra **um amigo testar como usuário** (usando as rotas no dia a dia) e
+  trazer o retorno → usar como base de melhorias.
+- Ainda confirmar: se o "não desce como no Maps" era o painel (v0.18.0).
 - Pergunta-guia do criador para toda mudança: "isso melhora o app pro usuário? em qual
   perspectiva?". Objetivo central: **"andar menos enquanto viaja mais"**.
+
+## Plano para o app dar certo (proposto em 13/12/2026)
+1. **Acertar sempre** (confiança é tudo): testes reais do criador e do amigo por 1–2 semanas;
+   "atraso típico" por linha/horário (GPS histórico); tempo de caminhada pelas ruas no roteador;
+   tempo real quando a URBS liberar.
+2. **Ser encontrado:** domínio próprio (ex.: curitibus.com.br, ver no registro.br); uma página
+   por linha ("horário da linha 213 São João") gerada pelo extrator, pra quem pesquisa no Google;
+   publicar na Play Store empacotando o PWA (TWA); divulgação em r/curitiba, grupos de bairro,
+   centros acadêmicos (UFPR, UTFPR, PUC).
+3. **Medir sem rastrear:** contador de visitas sem cookies (ex.: GoatCounter) — decisão do
+   criador, exige atualizar a privacidade.
+4. **Proteger o nome:** pesquisar e registrar a marca no INPI; MEI se for receber dinheiro.
+5. **Crescer:** RMC/Metrocard (o que os outros não têm), depois o resto.
 
 ## Fila de pedidos (11/12/2026)
 1. **Merge do PR** (criador) e testar no celular: guia ao vivo numa viagem de verdade (os
@@ -97,3 +148,7 @@ genéricos.
   16,4% → 8,6%; chegar até às X; perto de você; guia ao vivo; favoritos; compartilhar;
   caminhada pelas ruas; OpenFreeMap; privacidade; reportar; avisos; acessibilidade;
   levantamento AMEP/tempo real).
+- **13/12:** retorno do amigo → v0.21.0 (aba Início com sugestão casa↔trabalho, nome das
+  linhas, ida/volta, Trajetos, tema claro/escuro e texto maior grátis, apoio R$ 1/5/25).
+- **11/12 (tarde):** zoom mantido ao arrastar o painel, mapa que gira/inclina com bússola e
+  "mostrar a rota inteira" (v0.20.0); teste com iPhone emulado; amigo vai testar como usuário.
