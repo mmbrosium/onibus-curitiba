@@ -35,7 +35,7 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
 - Troncais/ligeirinhos andam em **canaleta** (pouco afetados por trânsito); alimentadoras e
   convencionais sofrem mais. O fator trânsito deve pesar por tipo de linha.
 
-## Estado atual (v0.22.0)
+## Estado atual (v0.22.1)
 - **Roteador A→B funcionando** (modo Somente Papel), estilo Moovit, sem anúncio/Uber/"baixe o app".
   - `extrator/extrair_rede.py` lê o GTFS e gera `dados/rede.json` (paradas, estações, linhas,
     padrões de percurso + modelo de tempo), `dados/horarios_<servico>.json` e
@@ -108,6 +108,9 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
   `atraso()`/`textoAtraso()` no app). Páginas por linha: `extrator/gerar_paginas.py` →
   `linhas/*.html`, `sitemap.xml` (regeradas com o GTFS); `?linha=ID` abre a linha. Play Store:
   `docs/play-store.md`; `DA_LOJA` (referrer `android-app://`) esconde o apoio.
+- **v0.22.1** — versão nova entra sem abrir duas vezes: `controllerchange` no app recarrega
+  sozinho se a pessoa não mexeu (até 15 s) ou mostra `#avisoVersao` ("Toque pra atualizar").
+  `carrega()` mostra "Carregando as linhas…" e, se falhar, "Tentar de novo" (`.tentaDeNovo`).
 - **Licença GPLv3.** Layout de PC: detalhe com painel à esquerda e mapa à direita (≥1000 px).
 - Material para os órgãos: `docs/apresentacao.md` (pitch, contrapartidas, roteiro de reunião,
   perguntas/objeções) e `docs/emails-sistemas.md` (passo a passo, e-mails, texto da LAI).

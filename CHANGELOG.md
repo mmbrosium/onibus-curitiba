@@ -2,6 +2,17 @@
 
 Formato baseado em "Keep a Changelog".
 
+## [0.22.1] — 2026-12-16
+### Corrigido
+- **Versão nova demorava a aparecer.** O app abre na hora com a cópia guardada no celular; a
+  versão nova só entrava na segunda abertura (o teste no celular ainda mostrava a busca antiga
+  de endereço). Agora, quando a versão nova chega, o app recarrega sozinho se a pessoa ainda não
+  mexeu nele; se já estiver usando, aparece "Versão nova do app. Toque pra atualizar".
+- **Trajetos em branco** enquanto a lista de ônibus baixava (internet lenta). Agora mostra
+  "Carregando as linhas…" e, se o download falhar, uma mensagem com "Tentar de novo". A busca
+  de lugar avisa que os terminais e pontos ainda estão carregando e se atualiza quando chegam.
+- Resultados repetidos ao tocar em "Procurar" (mesma rua e bairro duas vezes).
+
 ## [0.22.0] — 2026-12-15
 ### Adicionado
 - **Busca de rua e número no próprio aparelho, enquanto digita.** Um amigo do criador não

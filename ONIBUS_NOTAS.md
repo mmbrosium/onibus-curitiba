@@ -62,7 +62,16 @@ genéricos.
   o que exatamente.
 - Textos do app e commits em português. Interface no estilo Moovit, mobile first.
 
-## Onde paramos (15/12/2026)
+## Onde paramos (16/12/2026)
+- PR #17 (v0.20–v0.22) juntado. O criador testou no celular e achou 2 problemas:
+  1. A busca de endereço ainda era a antiga: o celular rodava a cópia guardada (o service worker
+     entrega a casca guardada primeiro; a versão nova só entrava na 2ª abertura).
+  2. Trajetos em branco: a lista só aparecia depois de baixar `rede.json` (800 KB) e não havia
+     "carregando" nem mensagem de erro.
+  Corrigido na v0.22.1 (recarrega sozinho / aviso "Toque pra atualizar"; "Carregando as
+  linhas…" e "Tentar de novo"). Nominatim sem resultado repetido.
+
+## Antes (15/12/2026)
 - O criador mandou fazer "tudo de uma vez, menos o nome" (nome só depois de verificar).
 - Retorno do amigo: **não achou o endereço do trabalho**. Causa: o Nominatim só acha o número
   se ele estiver no OpenStreetMap; senão devolve a rua inteira (às vezes em 3 bairros) ou

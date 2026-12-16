@@ -142,7 +142,9 @@ function detalhesRota(j) {
 }
 
 // ---------------------------------------------------------------- dados
+let CARREGOU = false;
 async function carrega() {
+  if (!REDE) $("#listaLinhas").innerHTML = `<div class="vazio">Carregando as linhas…</div>`;
   try {
     const gps = fetch("dados/tempos_gps.json").then(r => r.ok ? r.json() : null).catch(() => null);
     const r = await fetch("dados/rede.json");
@@ -156,14 +158,20 @@ async function carrega() {
     montaIndiceLugares();
     // adianta o carregamento do mapa (MapLibre) enquanto a pessoa ainda está digitando
     setTimeout(() => (window.requestIdleCallback || setTimeout)(() => Mapa.preCarrega()), 1500);
-    renderLinhas("");
+    CARREGOU = true;
+    renderLinhas($("#buscaLinha").value);
+    if ($("#telaLugar").classList.contains("on") && $("#lugarInput").value.trim()) listaLugar($("#lugarInput").value.trim());
     planeja();
     if ($("#v-inicio").classList.contains("on")) pintaInicio();
     renderEnc(true);
     if (LINHA_LINK && idxLinha(LINHA_LINK) >= 0) { vaiAba("linhas"); abreLinha(idxLinha(LINHA_LINK)); LINHA_LINK = null; }
   } catch (e) {
     console.error(e);
-    $("#resultados").innerHTML = `<div class="vazio">Não consegui carregar a rede de ônibus.<br>Abra pelo endereço do GitHub Pages (não pelo arquivo solto).</div>`;
+    REDE = null;
+    const msg = `<div class="vazio">Não consegui baixar a lista de ônibus. Confira a internet.<br><button class="btnSec tentaDeNovo">Tentar de novo</button></div>`;
+    $("#resultados").innerHTML = msg;
+    $("#listaLinhas").innerHTML = msg;
+    document.querySelectorAll(".tentaDeNovo").forEach(b => b.onclick = () => { b.disabled = true; b.textContent = "Carregando…"; carrega(); });
   }
 }
 async function horariosDo(svc) {
@@ -593,6 +601,7 @@ function listaLugar(q, enderecos) {
     const toks = norm(q).split(/\s+/).filter(Boolean);
     const achados = INDICE.filter(x => toks.every(t => x.n.includes(t)))
       .sort((a, b) => a.peso - b.peso || (b.n.startsWith(toks[0]) - a.n.startsWith(toks[0])) || a.nome.length - b.nome.length).slice(0, 12);
+    if (!REDE) h += `<p class="nota">Carregando terminais e pontos…</p>`;
     if (achados.length) {
       h += `<div class="grupoTit">Terminais, tubos e pontos</div>`;
       achados.forEach(a => h += itemLugar(ic(a.peso < 2 ? "onibus" : "pino"), a.nome, a.sub, add(a)));
@@ -618,7 +627,7 @@ async function buscaEndereco(q) {
       const nome = x.name && x.name !== a.road ? x.name : (rua || x.display_name.split(",")[0]);
       const sub = [x.name && x.name !== a.road ? rua : "", a.suburb || a.neighbourhood, a.city || a.town].filter(Boolean).join(" · ");
       return { nome, sub, lat: +x.lat, lon: +x.lon };
-    });
+    }).filter((e, i, a) => a.findIndex(o => o.nome === e.nome && o.sub === e.sub) === i);
   } catch (e) { out = []; }
   listaLugar($("#lugarInput").value.trim(), out);
 }
@@ -1667,8 +1676,22 @@ $("#btnInstalar").onclick = async () => {
   pedidoInstalar = null; pintaInstalar();
 };
 pintaInstalar();
-if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  // o app abre na hora com a cópia guardada; se chegou versão nova, troca sem a pessoa precisar abrir duas vezes
+  const tinhaVersao = !!navigator.serviceWorker.controller, abriuEm = Date.now();
+  let mexeu = false;
+  ["pointerdown", "keydown"].forEach(t => addEventListener(t, () => { mexeu = true; }, { once: true, capture: true }));
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!tinhaVersao || $("#avisoVersao")) return;
+    if (!mexeu && Date.now() - abriuEm < 15000 && !GUIA) return location.reload();
+    const a = document.createElement("button");
+    a.id = "avisoVersao"; a.className = "avisoVersao";
+    a.innerHTML = `${ic("recente")}<span>Versão nova do app. <b>Toque pra atualizar</b></span>`;
+    a.onclick = () => location.reload();
+    document.body.appendChild(a);
+  });
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
 
 renderEnc(false);
 const veioDeLink = leLink();
