@@ -71,6 +71,14 @@ genéricos.
   Corrigido na v0.22.1 (recarrega sozinho / aviso "Toque pra atualizar"; "Carregando as
   linhas…" e "Tentar de novo"). Nominatim sem resultado repetido.
 
+- O criador confirmou que a v0.22.1 corrigiu os dois problemas. Próximo pedido: **busca igual à
+  do Maps** — testou "dbm portão" (empresa no Portão) e o app não achou; o Maps acha. Causa: o
+  OpenStreetMap não tem a maioria das empresas. Solução na v0.23: base aberta de lugares do
+  **Overture Maps** (Meta/Microsoft/Foursquare, licença livre, só pede o crédito) — tem o "DBM
+  Call Center" com o endereço certo. ~90 mil lugares de Curitiba e região, busca no aparelho.
+- Ideia pra depois, se faltar empresa: cadastro aberto de CNPJ da Receita Federal (nome fantasia +
+  endereço, sem coordenada; dá pra achar o ponto com a nossa base de endereços).
+
 ## Antes (15/12/2026)
 - O criador mandou fazer "tudo de uma vez, menos o nome" (nome só depois de verificar).
 - Retorno do amigo: **não achou o endereço do trabalho**. Causa: o Nominatim só acha o número

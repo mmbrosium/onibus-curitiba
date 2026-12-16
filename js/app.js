@@ -564,8 +564,9 @@ function abreLugar(alvo) {
 function itemLugar(icone, nome, sub, acao, extra = "") {
   return `<button class="lugar" data-ac="${esc(acao)}">${icone}<div class="tx"><b>${esc(nome)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div>${extra}</button>`;
 }
-let LUGARES_ATUAIS = [], RUA_NUM = null;
+let LUGARES_ATUAIS = [], RUA_NUM = null, GERACAO_LUGAR = 0;
 function listaLugar(q, enderecos) {
+  const geracao = ++GERACAO_LUGAR;
   const box = $("#lugarLista");
   LUGARES_ATUAIS = [];
   const add = l => { LUGARES_ATUAIS.push(l); return "l" + (LUGARES_ATUAIS.length - 1); };
@@ -587,12 +588,16 @@ function listaLugar(q, enderecos) {
     // ruas de Curitiba (base no aparelho): aparecem enquanto digita
     const ruas = window.Enderecos && Enderecos.pronto() ? Enderecos.busca(q, 5) : { ruas: [] };
     RUA_NUM = ruas.num;
+    // empresas, lojas, hospitais…: chegam depois (baixa só o pedaço da base que precisa)
+    const caixaLugares = `<div id="grupoLugares"></div>`;
+    if (!ruas.num) h += caixaLugares;
     if (ruas.ruas.length) {
       h += `<div class="grupoTit">Ruas</div>`;
       ruas.ruas.forEach(r => h += itemLugar(ic("pino"), ruas.num ? `${r.nome}, ${ruas.num}` : r.nome,
         (r.bairros || "Curitiba") + (ruas.num ? "" : " · toque e digite o número"), "r" + r.i));
     }
-    if (q.length >= 3) h += itemLugar(ic("busca", "ic ac"), `Procurar “${q}”`, ruas.ruas.length ? "Lugares, empresas, outras cidades" : "Rua e número, lugar, empresa, bairro…", "nominatim");
+    if (ruas.num) h += caixaLugares;
+    if (q.length >= 3) h += itemLugar(ic("busca", "ic ac"), `Procurar “${q}”`, ruas.ruas.length ? "Outras cidades e o que não apareceu aqui" : "Buscar na internet (OpenStreetMap)", "nominatim");
     if (enderecos) {
       h += `<div class="grupoTit">Endereços</div>`;
       if (!enderecos.length) h += `<p class="nota">Nada encontrado. Tente "Rua, número, bairro".</p>`;
@@ -608,7 +613,20 @@ function listaLugar(q, enderecos) {
     }
   }
   box.innerHTML = h;
-  box.querySelectorAll(".lugar").forEach(b => b.onclick = ev => {
+  ligaLugares(box);
+  if (q && window.Lugares && !enderecos) {
+    const perto = POS ? [POS.lat, POS.lon] : estado.origem ? [estado.origem.lat, estado.origem.lon] : null;
+    Lugares.busca(q, perto, 5).then(lst => {
+      const g = $("#grupoLugares");
+      if (geracao !== GERACAO_LUGAR || !g || !lst.length) return;
+      g.innerHTML = `<div class="grupoTit">Lugares</div>` +
+        lst.map(l => itemLugar(ic("pino"), l.nome, l.sub, add({ nome: l.nome, sub: l.sub, lat: l.lat, lon: l.lon }))).join("");
+      ligaLugares(g);
+    }).catch(() => { /* sem a base de lugares: fica o resto */ });
+  }
+}
+function ligaLugares(el) {
+  el.querySelectorAll(".lugar").forEach(b => b.onclick = ev => {
     const ed = ev.target.closest("[data-edit]");
     if (ed) { ev.stopPropagation(); return abreLugar("fav:" + ed.dataset.edit); }
     escolheAcao(b.dataset.ac);

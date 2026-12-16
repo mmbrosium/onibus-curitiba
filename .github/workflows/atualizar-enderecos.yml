@@ -1,4 +1,5 @@
-# Base de endereços do app (ruas + números do OpenStreetMap), usada na busca de endereço.
+# Base de endereços do app (ruas + números do OpenStreetMap) e de lugares com nome (empresas,
+# lojas, hospitais… do Overture Maps), usadas na busca de endereço.
 # Roda no dia 3 de cada mês, à mão (Actions → "Atualizar endereços" → Run workflow) e quando o
 # extrator muda num push (pra conferir na hora).
 name: Atualizar endereços
@@ -10,6 +11,7 @@ on:
   push:
     paths:
       - extrator/extrair_enderecos.py
+      - extrator/extrair_lugares.py
       - .github/workflows/atualizar-enderecos.yml
 
 permissions:
@@ -44,7 +46,12 @@ jobs:
       - name: Gerar base de endereços
         run: python extrator/extrair_enderecos.py dados cwb.geojsonseq
 
-      - name: Conferir (precisa ter milhares de ruas)
+      - name: Gerar base de lugares (Overture Maps)
+        run: |
+          pip install -q pyarrow
+          python extrator/extrair_lugares.py dados cwb.geojsonseq
+
+      - name: Conferir (precisa ter milhares de ruas e de lugares)
         run: |
           python - <<'EOF'
           import json
@@ -52,23 +59,28 @@ jobs:
           n = len(j["ruas"])
           print(n, "ruas")
           assert n > 5000, "poucas ruas: algo deu errado no download"
+          m = json.load(open("dados/lugares/meta.json", encoding="utf-8"))
+          print(m["n"], "lugares,", len(m["bairros"]), "bairros")
+          assert m["n"] > 30000, "poucos lugares: algo deu errado no Overture"
           EOF
-          du -sh dados/enderecos
+          du -sh dados/enderecos dados/lugares
 
       - name: Guardar cópia (se o salvar falhar, dá pra baixar daqui)
         uses: actions/upload-artifact@v4
         with:
           name: enderecos
-          path: dados/enderecos
+          path: |
+            dados/enderecos
+            dados/lugares
           retention-days: 7
 
       - name: Salvar se mudou
         run: |
-          git add dados/enderecos
+          git add -A dados/enderecos dados/lugares
           if git diff --cached --quiet; then echo "Nada mudou."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "dados: base de endereços ($(date -u +%d/%m/%Y))"
+          git commit -m "dados: base de endereços e lugares ($(date -u +%d/%m/%Y))"
           # o branch pode ter andado enquanto baixava (leva uns 30 min)
           for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep 10; done
           exit 1
