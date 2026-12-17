@@ -30,6 +30,9 @@ menos caminhada e menos espera no terminal**. Alternativa (e, se der, concorrent
 genéricos.
 
 ## Combinado com o criador (decisões — não mudar sem perguntar)
+- **Sempre mandar o link do site nas respostas** (pedido de 17/12), pra ele tocar e abrir direto:
+  https://mmbrosium.github.io/onibus-curitiba/ — lembrar que o site publica a `main`, então
+  mudança só aparece lá depois que o PR é juntado (dizer isso quando for o caso).
 - **Gratuito para sempre, sem anúncio, sem Uber/táxi, sem "baixe o app".**
 - **Código aberto, licença GPLv3** (escolhida em 07/12): qualquer um pode fazer *fork* e somar, mantendo aberto.
 - **Doação voluntária, estilo Shattered Pixel Dungeon:** quem apoia ganha só **cosmético**
@@ -62,7 +65,24 @@ genéricos.
   o que exatamente.
 - Textos do app e commits em português. Interface no estilo Moovit, mobile first.
 
-## Onde paramos (15/12/2026)
+## Onde paramos (16/12/2026)
+- PR #17 (v0.20–v0.22) juntado. O criador testou no celular e achou 2 problemas:
+  1. A busca de endereço ainda era a antiga: o celular rodava a cópia guardada (o service worker
+     entrega a casca guardada primeiro; a versão nova só entrava na 2ª abertura).
+  2. Trajetos em branco: a lista só aparecia depois de baixar `rede.json` (800 KB) e não havia
+     "carregando" nem mensagem de erro.
+  Corrigido na v0.22.1 (recarrega sozinho / aviso "Toque pra atualizar"; "Carregando as
+  linhas…" e "Tentar de novo"). Nominatim sem resultado repetido.
+
+- O criador confirmou que a v0.22.1 corrigiu os dois problemas. Próximo pedido: **busca igual à
+  do Maps** — testou "dbm portão" (empresa no Portão) e o app não achou; o Maps acha. Causa: o
+  OpenStreetMap não tem a maioria das empresas. Solução na v0.23: base aberta de lugares do
+  **Overture Maps** (Meta/Microsoft/Foursquare, licença livre, só pede o crédito) — tem o "DBM
+  Call Center" com o endereço certo. ~90 mil lugares de Curitiba e região, busca no aparelho.
+- Ideia pra depois, se faltar empresa: cadastro aberto de CNPJ da Receita Federal (nome fantasia +
+  endereço, sem coordenada; dá pra achar o ponto com a nossa base de endereços).
+
+## Antes (15/12/2026)
 - O criador mandou fazer "tudo de uma vez, menos o nome" (nome só depois de verificar).
 - Retorno do amigo: **não achou o endereço do trabalho**. Causa: o Nominatim só acha o número
   se ele estiver no OpenStreetMap; senão devolve a rua inteira (às vezes em 3 bairros) ou

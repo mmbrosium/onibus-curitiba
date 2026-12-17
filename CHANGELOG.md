@@ -2,6 +2,33 @@
 
 Formato baseado em "Keep a Changelog".
 
+## [0.23.0] — 2026-12-16
+### Adicionado
+- **Busca de empresas e lugares pelo nome**, como no Maps: "dbm portão", "hospital pequeno
+  príncipe", "shopping estação", "boticário". O OpenStreetMap não tem a maioria das empresas
+  (o "dbm" do Portão não está lá); agora o app usa também o **Overture Maps**, base aberta de
+  lugares (páginas da Meta, Microsoft, Foursquare e outros; licenças CDLA Permissive 2.0,
+  Apache 2.0 e CC0).
+  - `extrator/extrair_lugares.py` pega os ~90 mil lugares de Curitiba e região (confiança ≥ 50%,
+    sem repetidos, sem pontos de ônibus) e grava em `dados/lugares/`, com categoria em português
+    e bairro. Roda junto com os endereços, todo mês.
+  - A base é dividida em pedaços pelas primeiras letras das palavras do nome: pra "dbm portão" o
+    app baixa só o pedaço de "dbm" e o de "por" (poucos KB) e guarda pra próxima vez. A busca
+    roda no aparelho; o texto digitado não sai do celular.
+  - Palavra que não está no nome vale pro bairro, pro tipo do lugar ou pra rua ("farmácia
+    portão", "dbm arthur bernardes"). Mais perto de você aparece primeiro.
+
+## [0.22.1] — 2026-12-16
+### Corrigido
+- **Versão nova demorava a aparecer.** O app abre na hora com a cópia guardada no celular; a
+  versão nova só entrava na segunda abertura (o teste no celular ainda mostrava a busca antiga
+  de endereço). Agora, quando a versão nova chega, o app recarrega sozinho se a pessoa ainda não
+  mexeu nele; se já estiver usando, aparece "Versão nova do app. Toque pra atualizar".
+- **Trajetos em branco** enquanto a lista de ônibus baixava (internet lenta). Agora mostra
+  "Carregando as linhas…" e, se o download falhar, uma mensagem com "Tentar de novo". A busca
+  de lugar avisa que os terminais e pontos ainda estão carregando e se atualiza quando chegam.
+- Resultados repetidos ao tocar em "Procurar" (mesma rua e bairro duas vezes).
+
 ## [0.22.0] — 2026-12-15
 ### Adicionado
 - **Busca de rua e número no próprio aparelho, enquanto digita.** Um amigo do criador não
