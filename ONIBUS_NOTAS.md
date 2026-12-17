@@ -30,6 +30,9 @@ menos caminhada e menos espera no terminal**. Alternativa (e, se der, concorrent
 genéricos.
 
 ## Combinado com o criador (decisões — não mudar sem perguntar)
+- **Sempre mandar o link do site nas respostas** (pedido de 17/12), pra ele tocar e abrir direto:
+  https://mmbrosium.github.io/onibus-curitiba/ — lembrar que o site publica a `main`, então
+  mudança só aparece lá depois que o PR é juntado (dizer isso quando for o caso).
 - **Gratuito para sempre, sem anúncio, sem Uber/táxi, sem "baixe o app".**
 - **Código aberto, licença GPLv3** (escolhida em 07/12): qualquer um pode fazer *fork* e somar, mantendo aberto.
 - **Doação voluntária, estilo Shattered Pixel Dungeon:** quem apoia ganha só **cosmético**
