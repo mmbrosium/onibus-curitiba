@@ -95,6 +95,12 @@ genéricos.
   "R. Prado" (164), "A. Munhoz" (464), "C. Belém / S. Filho" (516), "R. Negro" (689),
   "P. Belo" (710), "L.D." (520).
 
+- PR #19 aberto (v0.24). Pedido seguinte: um jeito do usuário mandar feedback → v0.25 "Fale com
+  a gente" (sem cadastro). **Falta o criador escolher o destino** e preencher
+  `dados/contato.json`: Google Forms (recomendado: grátis, sem limite, respostas numa planilha)
+  ou Formspree. Até lá, o envio cai no GitHub (precisa de conta). Passo a passo em
+  `docs/feedback.md`. Nunca pôr e-mail pessoal no arquivo (é público).
+
 ## Antes (15/12/2026)
 - O criador mandou fazer "tudo de uma vez, menos o nome" (nome só depois de verificar).
 - Retorno do amigo: **não achou o endereço do trabalho**. Causa: o Nominatim só acha o número

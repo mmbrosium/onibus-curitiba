@@ -35,7 +35,7 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
 - Troncais/ligeirinhos andam em **canaleta** (pouco afetados por trânsito); alimentadoras e
   convencionais sofrem mais. O fator trânsito deve pesar por tipo de linha.
 
-## Estado atual (v0.24.0)
+## Estado atual (v0.25.0)
 - **Roteador A→B funcionando** (modo Somente Papel), estilo Moovit, sem anúncio/Uber/"baixe o app".
   - `extrator/extrair_rede.py` lê o GTFS e gera `dados/rede.json` (paradas, estações, linhas,
     padrões de percurso + modelo de tempo), `dados/horarios_<servico>.json` e
@@ -124,6 +124,11 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
   `textoGuia()` (usado no painel e na faixa; atraso típico e `perdeu`); `outraRotaDaqui()`;
   `paraGuia(true)` esquece a viagem. Nomes das linhas por extenso: `por_extenso()` em
   `extrair_rede.py` (`EXTENSO_FRASES/PALAVRAS`, `ACENTOS`), nome original em `linhas[].curto`.
+- **v0.25** — "Fale com a gente" (`#folhaFeedback`, `abreFeedback(tipo, titulo, sobre)`): ideia /
+  algo errado / elogio, contato opcional. Destino em `dados/contato.json`: `google` (url
+  `/formResponse` + `campos` entry.N, POST `no-cors`) ou `form` (Formspree, JSON); vazio = abre
+  issue no GitHub (`linkProblema(..., pronto)`). Sem internet: fila `oc_fb_fila`, `enviaFila()` no
+  `online` e no `carrega()`. Rascunho em `oc_rascunho`.
 - **Licença GPLv3.** Layout de PC: detalhe com painel à esquerda e mapa à direita (≥1000 px).
 - Material para os órgãos: `docs/apresentacao.md` (pitch, contrapartidas, roteiro de reunião,
   perguntas/objeções) e `docs/emails-sistemas.md` (passo a passo, e-mails, texto da LAI).

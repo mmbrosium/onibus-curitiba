@@ -1,0 +1,5 @@
+{
+  "_leia": "Pra onde vão as mensagens do botão 'Mande sua ideia'. Preencha UM e faça commit. google = formulário do Google (respostas caem numa planilha; grátis e sem limite): url termina em /formResponse e campos são os entry.NNN de cada pergunta. form = endpoint do Formspree (https://formspree.io/f/xxxx; avisa por e-mail; 50/mês grátis). Vazio = o app manda a pessoa pro GitHub (precisa de conta). NUNCA ponha e-mail pessoal aqui: este arquivo é público.",
+  "google": { "url": "", "campos": { "tipo": "", "texto": "", "contato": "", "info": "" } },
+  "form": ""
+}

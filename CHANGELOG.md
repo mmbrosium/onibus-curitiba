@@ -2,6 +2,14 @@
 
 Formato baseado em "Keep a Changelog".
 
+## [0.25.0] — 2026-12-20
+### Adicionado
+- **"Fale com a gente"**: mandar ideia, avisar erro ou elogiar **sem cadastro**, de dentro do app
+  (Início, Ajustes e "Algo errado nesta rota/linha? Avise", que já leva as linhas e horários).
+  Contato opcional pra resposta. Sem internet, a mensagem fica guardada e vai sozinha depois.
+  O destino é configurado em `dados/contato.json` (Google Forms ou Formspree); sem configurar,
+  segue pelo GitHub com o texto preenchido.
+
 ## [0.24.0] — 2026-12-20
 ### Adicionado
 - **A rota escolhida fica até o fim.** Depois de tocar em "Iniciar", a viagem continua mesmo

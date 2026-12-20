@@ -129,9 +129,9 @@ function avisosDia(data) {
 // abre um aviso no GitHub já preenchido. Só vai o que a pessoa vê na tela (linhas, pontos,
 // horário) — nunca origem/destino, que podem ser o endereço de casa.
 const REPO = "https://github.com/mmbrosium/onibus-curitiba";
-function linkProblema(titulo, detalhes) {
-  const corpo = `**O que aconteceu?**\n\n(escreva aqui: horário errado, linha que não passa mais, ponto no lugar errado…)\n\n` +
-    (detalhes ? `**Rota/linha:**\n${detalhes}\n\n` : "") +
+function linkProblema(titulo, detalhes, pronto = false) {
+  const corpo = (pronto ? `${detalhes}\n\n` : `**O que aconteceu?**\n\n(escreva aqui: horário errado, linha que não passa mais, ponto no lugar errado…)\n\n` +
+    (detalhes ? `**Rota/linha:**\n${detalhes}\n\n` : "")) +
     `---\nVersão ${$("#versao").textContent} · tabela ${REDE ? fmtData(REDE.meta.feed_inicio) + "–" + fmtData(REDE.meta.feed_fim) : "?"} · ${navigator.userAgent.includes("Mobi") ? "celular" : "computador"}`;
   return `${REPO}/issues/new?title=${encodeURIComponent(titulo)}&body=${encodeURIComponent(corpo)}`;
 }
@@ -140,6 +140,92 @@ function detalhesRota(j) {
     `- ${REDE.linhas[p.linha].id} ${REDE.linhas[p.linha].nome}: ${nomeP(p.de)} ${hm(p.sai)} → ${nomeP(p.ate)} ~${hm(p.chega)}`).join("\n") +
     `\n- Dia: ${(estado.quando || new Date()).toLocaleDateString("pt-BR")}`;
 }
+
+// ---------------------------------------------------------------- fale com a gente
+// Sem cadastro: o texto vai pra um formulário (Google Forms ou Formspree, em dados/contato.json).
+// Sem formulário configurado, cai no GitHub (precisa de conta). Sem internet, fica na fila e vai depois.
+let CONTATO = null, FB = { tipo: "ideia", titulo: "", sobre: "" };
+const FB_TIPOS = {
+  ideia: { perg: "O que você gostaria que o app fizesse?", titulo: "Ideia" },
+  problema: { perg: "O que está errado? (horário, linha que não passa mais, ponto no lugar errado…)", titulo: "Algo errado" },
+  elogio: { perg: "Conta o que você curtiu 💛", titulo: "Elogio" },
+};
+function infoAparelho() {
+  return `Versão ${$("#versao").textContent} · tabela ${REDE ? fmtData(REDE.meta.feed_inicio) + "–" + fmtData(REDE.meta.feed_fim) : "?"} · ${navigator.userAgent.includes("Mobi") ? "celular" : "computador"}`;
+}
+async function contatoCfg() {
+  if (!CONTATO) CONTATO = await fetch("dados/contato.json").then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  return CONTATO;
+}
+function temCanal(c) { return !!((c.google && c.google.url) || c.form); }
+async function abreFeedback(tipo = "ideia", titulo = "", sobre = "") {
+  FB = { tipo, titulo, sobre };
+  const rasc = LS.get("oc_rascunho", null);
+  $("#fbTexto").value = rasc && rasc.tipo === tipo && !sobre ? rasc.texto : "";
+  $("#fbEstado").textContent = ""; $("#fbEstado").className = "fbEstado";
+  $("#fbEnviar").disabled = false;
+  pintaFbTipo();
+  abreFolha("folhaFeedback");
+  const c = await contatoCfg();
+  $("#fbEnviar").textContent = temCanal(c) ? "Enviar" : "Continuar no GitHub";
+  $("#fbGithub").innerHTML = temCanal(c) ? `Tem conta no GitHub? <a href="${REPO}/issues" target="_blank" rel="noopener">Veja e comente os avisos lá</a>.`
+    : `Por enquanto as mensagens vão pelo GitHub (precisa de conta grátis). Seu texto já vai preenchido.`;
+}
+function pintaFbTipo() {
+  $("#fbTipo").querySelectorAll("button").forEach(b => { const on = b.dataset.t === FB.tipo; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+  $("#fbPerg").textContent = FB_TIPOS[FB.tipo].perg;
+  const sb = $("#fbSobre"); sb.hidden = !FB.sobre;
+  sb.innerHTML = FB.sobre ? `<b>${esc(FB.titulo)}</b>${esc(FB.sobre).replace(/\n/g, "<br>")}` : "";
+}
+$("#fbTipo").addEventListener("click", e => { const t = e.target.closest("button")?.dataset.t; if (t) { FB.tipo = t; pintaFbTipo(); } });
+$("#fbTexto").addEventListener("input", () => LS.set("oc_rascunho", { tipo: FB.tipo, texto: $("#fbTexto").value }));
+$("#btnFeedbackSobre").onclick = () => { fechaFolha(); setTimeout(() => abreFeedback(), 50); };
+async function mandaFeedback(m, c) {
+  if (c.google && c.google.url) {
+    const f = new URLSearchParams(), k = c.google.campos || {};
+    const pares = { tipo: m.tipo, texto: m.texto, contato: m.contato, info: m.info };
+    if (!k.info) pares.texto += "\n\n" + m.info;
+    for (const [nome, v] of Object.entries(pares)) if (k[nome] && v) f.append(k[nome], v);
+    // o Google não deixa ler a resposta (no-cors); se a rede respondeu, chegou
+    await fetch(c.google.url, { method: "POST", mode: "no-cors", body: f });
+    return;
+  }
+  const r = await fetch(c.form, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ tipo: m.tipo, mensagem: m.texto, contato: m.contato, info: m.info }) });
+  if (!r.ok) throw new Error("formulário respondeu " + r.status);
+}
+async function enviaFila() {
+  const fila = LS.get("oc_fb_fila", []); if (!fila.length || !navigator.onLine) return;
+  const c = await contatoCfg(); if (!temCanal(c)) return;
+  const resto = [];
+  for (const m of fila) { try { await mandaFeedback(m, c); } catch (e) { resto.push(m); } }
+  LS.set("oc_fb_fila", resto);
+}
+addEventListener("online", enviaFila);
+$("#fbEnviar").onclick = async () => {
+  const texto = $("#fbTexto").value.trim(), est = $("#fbEstado");
+  if (texto.length < 3) { est.textContent = "Escreve um pouquinho antes de enviar 🙂"; est.className = "fbEstado erro"; $("#fbTexto").focus(); return; }
+  const tipoTxt = FB_TIPOS[FB.tipo].titulo;
+  const m = { tipo: tipoTxt, texto: (FB.sobre ? `${FB.titulo}\n${FB.sobre}\n\n` : "") + texto,
+    contato: $("#fbContato").value.trim(), info: infoAparelho() };
+  const c = await contatoCfg();
+  if (!temCanal(c)) {
+    open(linkProblema(FB.titulo || tipoTxt, (FB.sobre ? FB.sobre + "\n\n" : "") + texto, true), "_blank", "noopener");
+    est.textContent = "Abrimos o GitHub com seu texto: é só tocar em “Create”/“Criar” lá."; est.className = "fbEstado ok";
+    LS.set("oc_rascunho", null); return;
+  }
+  $("#fbEnviar").disabled = true; est.className = "fbEstado"; est.textContent = "Enviando…";
+  try {
+    if (!navigator.onLine) throw new Error("sem internet");
+    await mandaFeedback(m, c);
+    est.textContent = "Recebido, valeu! 💛 Cada mensagem é lida."; est.className = "fbEstado ok";
+  } catch (e) {
+    LS.set("oc_fb_fila", [...LS.get("oc_fb_fila", []), m]);
+    est.textContent = "Sem conexão agora. Guardamos a mensagem e ela vai sozinha quando a internet voltar."; est.className = "fbEstado ok";
+  }
+  LS.set("oc_rascunho", null); $("#fbTexto").value = ""; $("#fbContato").value = "";
+  setTimeout(() => { if (folhaAberta === "folhaFeedback") fechaFolha(); }, 2200);
+};
 
 // ---------------------------------------------------------------- dados
 let CARREGOU = false;
@@ -165,6 +251,7 @@ async function carrega() {
     if ($("#v-inicio").classList.contains("on")) pintaInicio();
     renderEnc(true);
     retomaViagem();
+    enviaFila();
     if (LINHA_LINK && idxLinha(LINHA_LINK) >= 0) { vaiAba("linhas"); abreLinha(idxLinha(LINHA_LINK)); LINHA_LINK = null; }
   } catch (e) {
     console.error(e);
@@ -306,8 +393,10 @@ function pintaInicio() {
   if (lf.length) h += `<div class="secao">Suas linhas</div><div class="linhasFav">${lf.map(i => `<button data-lf="${i}">${chip(i)}<span>${esc(REDE.linhas[i].nome)}</span></button>`).join("")}</div>`;
   h += htmlRotasSalvas();
   h += `<button class="linkAjustes" id="btnAjustesIni">${ic("info")}<span>Texto maior, tema escuro e outros ajustes</span>${ic("seta")}</button>`;
+  h += `<button class="linkAjustes" id="btnFeedbackIni">${ic("editar")}<span>Tem uma ideia ou achou um erro? Conta pra gente</span>${ic("seta")}</button>`;
   box.innerHTML = h;
   $("#btnAjustesIni").onclick = () => abreFolha("folhaInfo");
+  $("#btnFeedbackIni").onclick = () => abreFeedback();
   $("#btnPraOnde").onclick = () => { vaiAba("rotas"); abreLugar("destino"); };
   box.querySelectorAll("[data-fav]").forEach(b => b.onclick = () => abreLugar("fav:" + b.dataset.fav));
   box.querySelectorAll("[data-lf]").forEach(b => b.onclick = () => abreLinha(+b.dataset.lf));
@@ -952,11 +1041,12 @@ function renderPassos(j, o = estado.origem, d = estado.destino, extraTopo = "") 
   h += `<li class="passo fim"><div class="hr est">~${hm(j.chega)}</div><div class="eixo" style="--cor:var(--acento)"><span class="no"></span></div>
     <div class="ct"><b>${esc(d.nome)}</b><div class="d">Chegada</div></div></li></ol>
     <p class="estimado">Horários sem ~ são da tabela oficial da URBS (ponto de regulação). Os com ~ são estimativas (tempo medido pelo GPS dos ônibus nos dias anteriores, ou pela distância) — o ônibus pode adiantar ou atrasar.</p>
-    <a class="reportar" href="${linkProblema("Problema numa rota", detalhesRota(j))}" target="_blank" rel="noopener">${ic("info", "ic sm")}Algo errado nesta rota? Avise</a>`;
+    <button class="reportar" id="btnAviseRota">${ic("info", "ic sm")}Algo errado nesta rota? Avise</button>`;
   $("#painelCorpo").innerHTML = h;
   $("#painelCorpo").scrollTop = 0;
   $("#btnCompOp").onclick = e => compartilha("Rota de ônibus", textoRota(j, o, d), linkRota(o, d), e.currentTarget);
   $("#btnGuia").onclick = () => iniciaGuia(j, o, d);
+  $("#btnAviseRota").onclick = () => abreFeedback("problema", "Problema numa rota", detalhesRota(j));
   if (GUIA && GUIA.j === j) setTimeout(pintaGuia, 0);
   const vt = $("#painelCorpo").querySelector("[data-volta-enc]");
   if (vt) vt.onclick = () => abreEncontro(+vt.dataset.voltaEnc, true);
@@ -1253,7 +1343,8 @@ async function abreLinha(li) {
       <button class="btnFav${fv ? " on" : ""}" id="btnFavL" aria-label="${fv ? "Tirar dos favoritos" : "Favoritar linha"}" aria-pressed="${fv}">${ic(fv ? "estrela" : "estrelaV")}</button></div>
       ${seletor}${chave}${corpo}
       <p class="estimado">Bolinha cheia = ponto de regulação (horário de tabela). As outras têm horário estimado.</p>
-      <a class="reportar" href="${linkProblema(`Problema na linha ${L0.id}`, `- Linha ${L0.id} ${L0.nome}, sentido ${sentido(pi)}`)}" target="_blank" rel="noopener">${ic("info", "ic sm")}Algo errado nesta linha? Avise</a>`;
+      <button class="reportar" id="btnAviseLinha">${ic("info", "ic sm")}Algo errado nesta linha? Avise</button>`;
+    $("#btnAviseLinha").onclick = () => abreFeedback("problema", `Problema na linha ${L0.id}`, `- Linha ${L0.id} ${L0.nome}, sentido ${sentido(pi)}`);
     const sg = $("#segDir");
     if (sg) sg.querySelectorAll("button").forEach(b => b.onclick = () => mostra(+b.dataset.pi));
     const bt = $("#btnTroca");
