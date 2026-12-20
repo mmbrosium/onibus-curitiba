@@ -215,6 +215,7 @@ main{flex:1;display:flex;flex-direction:column}
 .passo .ct .chip{margin:4px 0}
 .passo .ct .alts{font-size:.8rem;color:var(--sub);margin-top:4px}
 .passo .ct .alts .chip{transform:scale(.9);margin:2px 1px}
+.passo .ct .alts .alt1{display:flex;align-items:center;gap:4px;margin-top:2px}
 .passo .verParadas{font-size:.82rem;color:var(--acento);font-weight:600;margin-top:4px;display:inline-flex;align-items:center;gap:2px}
 .paradasLista{list-style:none;margin-top:6px;font-size:.84rem;color:var(--sub);display:none}
 .paradasLista.on{display:block}
@@ -386,6 +387,21 @@ a.btnSec{color:var(--txt);text-decoration:none;width:100%;margin:4px 0 6px}
 .gBot button[disabled]{opacity:.35}
 .gBot #gVolta{background:var(--hover);color:var(--txt);padding:8px 13px}
 .gEt{font-size:.8rem;color:var(--sub)}
+.gOutra{display:flex;align-items:center;gap:6px;margin-top:10px;padding:8px 12px;border-radius:10px;border:1px solid var(--linha);
+  background:transparent;color:var(--acento);font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
+.gOutra .ic{color:currentColor}
+.gOutra.forte{background:#fde68a;border-color:#f59e0b;color:#78350f}
+/* faixa "viagem em andamento" (detalhe fechado) */
+.barraViagem{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2500;display:flex;align-items:center;gap:12px;
+  padding:10px 14px;border:0;border-left:5px solid var(--cor);border-radius:14px;background:var(--card);color:var(--txt);font:inherit;text-align:left;
+  box-shadow:0 6px 24px rgba(0,0,0,.28);cursor:pointer}
+.barraViagem .gIc{width:36px;height:36px;border-radius:10px}
+.barraViagem .tx{flex:1;min-width:0}
+.barraViagem .tx small{display:block;font-size:.72rem;color:var(--sub);text-transform:uppercase;letter-spacing:.04em}
+.barraViagem .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barraViagem > .ic{flex:none;color:var(--sub)}
+@media (min-width:1000px){.barraViagem{left:auto;width:420px}}
+body:has(.barraViagem) .vista{padding-bottom:84px}
 .mkEu{width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgba(37,99,235,.25),0 1px 4px rgba(0,0,0,.4)}
 
 /* reportar, avisos do dia, acessibilidade */
@@ -503,3 +519,4 @@ a.btnSec{text-decoration:none;color:inherit}
   background:var(--acento);color:#fff;font:inherit;font-size:.92rem;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer}
 .avisoVersao .ic{width:20px;height:20px;fill:currentColor;flex:none}
 .vazio .tentaDeNovo{margin:12px auto 0;padding:0 18px;flex:none}
+body:has(.barraViagem) .avisoVersao{bottom:calc(96px + env(safe-area-inset-bottom))}

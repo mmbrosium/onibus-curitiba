@@ -96,10 +96,43 @@ def nome_linha(n):
     n = re.sub(r"\b(Ii|Iii|Iv|Vi|Vii|Viii)\b", lambda m: m.group(1).upper(), n)
     n = re.sub(r"\b(Cic|Puc|Ufpr|Utfpr|Pucpr)\b", lambda m: m.group(1).upper(), n)
     n = re.sub(r" (Do|Da|De|Dos|Das) ", lambda m: " " + m.group(1).lower() + " ", n)
-    return re.sub(r"\s+", " ", n)
+    n = re.sub(r"\s+", " ", n)
+    return por_extenso(n)
+
+
+# Abreviações do GTFS da URBS escritas por extenso, como no letreiro/placa ("V. Esperança" ->
+# "Vila Esperança", "Sta. Cândida / C. Raso" -> "Santa Cândida / Capão Raso"). Só o que é certo:
+# o que for ambíguo ("C. Música", "R. Prado") fica como veio.
+EXTENSO_FRASES = [
+    (r"\bC\.\s*Raso\b", "Capão Raso"), (r"\bC\.\s*Comprido\b", "Campo Comprido"),
+    (r"\bC\.\s*do Siqueira\b", "Campo do Siqueira"), (r"\bCamp\.\s*Siqueira\b", "Campo do Siqueira"),
+    (r"\bC\.\s*Cívico\b", "Centro Cívico"), (r"\bC\.\s*Gomes\b", "Carlos Gomes"),
+    (r"\bS\.\s*Cercado\b", "Sítio Cercado"), (r"\bB\.\s*Alto\b", "Bairro Alto"),
+    (r"\bF\.\s*Noronha\b", "Fernando de Noronha"), (r"\bE\.\s*Veríssimo\b", "Erico Veríssimo"),
+    (r"\bVic\.\s*Machado\b", "Vicente Machado"), (r"\bNsa\.\s*Sra\.?\s*", "Nossa Senhora "),
+    (r"\bC\.\s*Imbuia\b", "Capão da Imbuia"), (r"\bB\.\s*Vista\b", "Boa Vista"), (r"\bS\.\s*Cândida\b", "Santa Cândida"),
+    (r"\bS\.\s*(?=(Pedro|Francisco|Paulo|José|Braz|Bráz)\b)", "São "), (r"\bPinh\.", "Pinheirinho"),
+]
+EXTENSO_PALAVRAS = [
+    (r"\bSta\.\s*", "Santa "), (r"\bSto\.\s*", "Santo "), (r"\bJd\.\s*", "Jardim "), (r"\bPq\.\s*", "Parque "),
+    (r"\bV\.\s*(?=[A-ZÁÉÍÓÚÂÊÔÃÕ])", "Vila "), (r"\bMad\.\s*", "Madrugueiro "), (r"\bHosp\.\s*", "Hospital "),
+    (r"\bMal\.\s*", "Marechal "), (r"\bTerm\.\s*", "Terminal "), (r"\bPca\.\s*", "Praça "), (r"\bVl\.\s*", "Vila "),
+    (r"\bUniv\.\s*", "Universidade "), (r"\bEsp\.\s*", "Especial "), (r"\bRef\.\s*", "Reforço "),
+    (r"\bNossa Senhora De\b", "Nossa Senhora de"),
+]
+ACENTOS = {"Portao": "Portão", "Boqueirao": "Boqueirão", "Sitio": "Sítio", "Candida": "Cândida", "Amelia": "Amélia", "Barbara": "Bárbara", "Suiça": "Suíça", "Belem": "Belém"}
+
+
+def por_extenso(n):
+    for a, b in EXTENSO_FRASES + EXTENSO_PALAVRAS:
+        n = re.sub(a, b, n)
+    n = re.sub(r"\b(" + "|".join(ACENTOS) + r")\b", lambda m: ACENTOS[m.group(1)], n)
+    return re.sub(r"\s+", " ", n).strip()
 
 
 rotas = {r["route_id"]: nome_linha(r["route_long_name"]) for r in ler("routes.txt")}
+# nome curto como vem da URBS ("Sta. Cândida / C. Raso"): o app também acha a linha por ele
+rotas_curto = {r["route_id"]: re.sub(r"\s*/\s*", " / ", re.sub(r"\s+", " ", r["route_long_name"].strip())) for r in ler("routes.txt")}
 viagens = {r["trip_id"]: (r["route_id"], r["service_id"]) for r in ler("trips.txt")}
 
 print("lendo stop_times (demora um pouco)…")
@@ -470,7 +503,9 @@ rede = {
         "est": [est_de.get(s, -1) for s in ids_paradas],
     },
     "estacoes": estacoes_saida,
-    "linhas": [{"id": r, "nome": rotas.get(r, r), "cat": cat_linha[r]} for r in ids_linhas],
+    "linhas": [{"id": r, "nome": rotas.get(r, r), "cat": cat_linha[r],
+                **({"curto": rotas_curto[r]} if rotas_curto.get(r) and rotas_curto[r].lower() != rotas.get(r, "").lower() else {})}
+               for r in ids_linhas],
     "padroes": saida_padroes,
 }
 

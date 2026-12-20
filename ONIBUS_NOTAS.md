@@ -82,6 +82,19 @@ genéricos.
 - Ideia pra depois, se faltar empresa: cadastro aberto de CNPJ da Receita Federal (nome fantasia +
   endereço, sem coordenada; dá pra achar o ponto com a nossa base de endereços).
 
+## 20/12/2026
+- v0.23 no ar (PR #18): "dbm portão" acha o DBM Call Center. Site liberado no ambiente pra
+  conferir depois de cada PR.
+- Pedidos: (1) **tempo real**; (2) nome dos ônibus nas linhas e rotas; (3) a rota escolhida
+  ficar até o fim ou até a pessoa escolher outra a partir de onde está.
+- (2) e (3) feitos na v0.24. (1) depende da credencial da URBS: o pedido **ainda não foi
+  enviado** (`docs/emails-sistemas.md`, E-mail/LAI da URBS). Enquanto isso o guia usa o atraso
+  típico. Pista não verificada: servidor socket.io público citado no TabNews (falta o link;
+  só usar se for público e permitido).
+- Perguntar ao criador o que significam as abreviações que ficaram: "C. Música" (150),
+  "R. Prado" (164), "A. Munhoz" (464), "C. Belém / S. Filho" (516), "R. Negro" (689),
+  "P. Belo" (710), "L.D." (520).
+
 ## Antes (15/12/2026)
 - O criador mandou fazer "tudo de uma vez, menos o nome" (nome só depois de verificar).
 - Retorno do amigo: **não achou o endereço do trabalho**. Causa: o Nominatim só acha o número

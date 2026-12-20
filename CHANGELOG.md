@@ -2,6 +2,27 @@
 
 Formato baseado em "Keep a Changelog".
 
+## [0.24.0] — 2026-12-20
+### Adicionado
+- **A rota escolhida fica até o fim.** Depois de tocar em "Iniciar", a viagem continua mesmo
+  saindo da tela da rota, trocando de aba ou fechando o app:
+  - uma faixa "Viagem em andamento" fica no pé da tela (toque pra voltar ao guia) e os avisos
+    de sair, pegar e descer continuam;
+  - a viagem fica guardada só no aparelho e volta sozinha ao abrir o app; termina ao chegar,
+    em "Encerrar" ou uma hora depois da chegada prevista.
+- **"Outra rota daqui"** no guia: calcula do lugar onde a pessoa está até o mesmo destino. Se o
+  ônibus já devia ter passado (contando o atraso típico daquele horário), o botão vira
+  **"Perdeu o ônibus? Ver outra rota daqui"**. A viagem antiga só é trocada quando a pessoa
+  inicia a nova.
+- O guia usa o atraso típico: "passa em ~3 min (07:44) · costuma atrasar ~2" e, depois da hora,
+  "costuma atrasar até ~5 min, espere mais um pouco" antes de dizer que passou.
+
+### Mudado
+- **Nome das linhas por extenso**, como no ônibus: "Vila Esperança", "Santa Cândida / Capão
+  Raso", "Jardim Mercês", "Madrugueiro Boqueirão", "Sítio Cercado"… (123 linhas). O nome curto
+  da URBS continua achando a linha na busca ("c raso"). O que é ambíguo ("C. Música", "R. Prado")
+  ficou como veio. Em "Pega a que vier" aparece o nome de cada linha.
+
 ## [0.23.0] — 2026-12-16
 ### Adicionado
 - **Busca de empresas e lugares pelo nome**, como no Maps: "dbm portão", "hospital pequeno
