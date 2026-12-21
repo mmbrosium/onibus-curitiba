@@ -5,6 +5,8 @@ mudar alguma coisa na frente de alguém. Leia na ordem. Cada parte tem **o que �
 **onde está**, **como explicar em voz alta** e um **exercício**. Faça os exercícios
 num branch seu, com `python3 -m http.server` na raiz e `node testes/roteador.js`.
 
+> Escrito para a v0.17. Desde a v0.19 o `rel()` também usa o GPS histórico (`usaTemposGPS`) pra distribuir o tempo entre os pontos da tabela; o resto da lógica é o mesmo. Os números de linha podem andar um pouco a cada versão: procure pelo nome da função.
+
 Tempo estimado: 6 a 10 horas, em 4 ou 5 sentadas.
 
 ---
@@ -16,8 +18,8 @@ extrator/extrair_rede.py   Python: lê o GTFS completo e gera os JSON enxutos
 dados/rede.json            paradas, estações, linhas, padrões e o modelo de tempo
 dados/horarios_*.json      horários de partida por tipo de dia
 dados/tracados/<linha>.json desenho de cada linha (carregado só quando aparece)
-js/roteador.js             o cérebro: RAPTOR, custo, selos, ponto de encontro (466 linhas)
-js/app.js                  a interface: telas, mapa, busca de endereço, PIX (908 linhas)
+js/roteador.js             o cérebro: RAPTOR, custo, selos, ponto de encontro (~570 linhas)
+js/app.js                  a interface: telas, mapa, busca, guia ao vivo, PIX (~1.700 linhas)
 sw.js                      service worker: instalar e funcionar offline
 testes/roteador.js         roda o roteador no Node, sem navegador
 .github/workflows/atualizar-dados.yml  robô que atualiza os dados 2x por semana
@@ -95,7 +97,7 @@ Explique por quê.
 
 ## Parte 3 — O RAPTOR (2 h, a parte mais importante)
 
-Arquivo: `js/roteador.js`, método `raptor` (linha 140).
+Arquivo: `js/roteador.js`, método `raptor` (linha 158).
 
 **A ideia em uma frase:** a rodada *k* calcula a melhor chegada em cada parada usando
 **até *k* ônibus**.
@@ -145,7 +147,7 @@ Leia só a introdução e a seção do algoritmo básico.
 
 ## Parte 4 — Do resultado do RAPTOR à lista de opções (1 h)
 
-Arquivo: `planejar` (linha 270), `_resumo` (linha 416), `_selos` (linha 329).
+Arquivo: `planejar` (linha 288), `_resumo` (linha 517), `_selos` (linha 384).
 
 1. **Vários raios de caminhada.** Roda o RAPTOR com raios de 300 m a 1,5 km
    (`RAIOS_BUSCA`). Raio pequeno = "ônibus na porta"; raio grande = "ando até o terminal".
@@ -172,7 +174,7 @@ ordem das opções muda no teste.
 
 ## Parte 5 — Ponto de encontro (40 min)
 
-Arquivo: `alcance` (linha 348) e `encontro` (linha 358).
+Arquivo: `alcance` (linha 449) e `encontro` (linha 459).
 
 - `alcance` roda o RAPTOR **sem destino** a partir de uma pessoa e guarda a melhor
   chegada em **todas** as paradas (`_star`).
