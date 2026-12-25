@@ -35,7 +35,7 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
 - Troncais/ligeirinhos andam em **canaleta** (pouco afetados por trânsito); alimentadoras e
   convencionais sofrem mais. O fator trânsito deve pesar por tipo de linha.
 
-## Estado atual (v0.25.0)
+## Estado atual (v0.26.0)
 - **Roteador A→B funcionando** (modo Somente Papel), estilo Moovit, sem anúncio/Uber/"baixe o app".
   - `extrator/extrair_rede.py` lê o GTFS e gera `dados/rede.json` (paradas, estações, linhas,
     padrões de percurso + modelo de tempo), `dados/horarios_<servico>.json` e
@@ -129,6 +129,9 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
   `/formResponse` + `campos` entry.N, POST `no-cors`) ou `form` (Formspree, JSON); vazio = abre
   issue no GitHub (`linkProblema(..., pronto)`). Sem internet: fila `oc_fb_fila`, `enviaFila()` no
   `online` e no `carrega()`. Rascunho em `oc_rascunho`.
+- **v0.26** — "Da sua casa até…" no Início (`pintaConhecidos`, `#conhecidos`): `Rede.alcance(o, t0)`
+  uma vez (cópia do `_star`) + `perto(lugar, 700)` + caminhada; a pé se ≤ 25 min. Origem: "Daqui"
+  (GPS, se longe de casa) ou "De casa" (`conhDe`). Lugares em `dados/conhecidos.json` (g: dia/passeio).
 - **Licença GPLv3.** Layout de PC: detalhe com painel à esquerda e mapa à direita (≥1000 px).
 - Material para os órgãos: `docs/apresentacao.md` (pitch, contrapartidas, roteiro de reunião,
   perguntas/objeções) e `docs/emails-sistemas.md` (passo a passo, e-mails, texto da LAI).

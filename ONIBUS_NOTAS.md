@@ -101,6 +101,16 @@ genéricos.
   ou Formspree. Até lá, o envio cai no GitHub (precisa de conta). Passo a passo em
   `docs/feedback.md`. Nunca pôr e-mail pessoal no arquivo (é público).
 
+## 25/12/2026
+- Ideia de um amigo do criador: salvar a casa e já mostrar as rotas até os lugares mais
+  conhecidos (Rodoferroviária, MON, Rua XV…), calculadas sozinhas → v0.26 "Da sua casa até…".
+  Próximo possível: a pessoa escolher/adicionar os lugares dela nessa grade.
+- Nomes sugeridos pelo amigo: Oni Bonde, Oni Bus, Urbus, Ur Bus, Your Bus. Opinião passada:
+  evitar "Urbus/Ur Bus" (confunde com a URBS, a empresa da prefeitura: risco de marca e de
+  parecer app oficial) e "Your Bus" (inglês, genérico). CuritiBus continua o preferido, mas
+  só aplicar depois de checar a marca (INPI) e o domínio.
+- Feedback (v0.25) aguardando o criador escolher Google Forms ou Formspree.
+
 ## Antes (15/12/2026)
 - O criador mandou fazer "tudo de uma vez, menos o nome" (nome só depois de verificar).
 - Retorno do amigo: **não achou o endereço do trabalho**. Causa: o Nominatim só acha o número

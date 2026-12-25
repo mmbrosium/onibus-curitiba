@@ -2,6 +2,20 @@
 
 Formato baseado em "Keep a Changelog".
 
+## [0.26.0] — 2026-12-25
+### Adicionado
+- **"Da sua casa até…" / "Daqui até…"** no Início: o tempo de ônibus até os lugares mais
+  conhecidos de Curitiba já calculado (Rodoferroviária, Rua XV, Praça Tiradentes, Hospital de
+  Clínicas, UFPR, Mercado Municipal, MON, Jardim Botânico, Barigui, Ópera de Arame…). Mostra 8,
+  com "ver mais". Se a pessoa está longe de casa, dá pra trocar entre "Daqui" e "De casa".
+  Tocar abre a rota completa. Lista em `dados/conhecidos.json`.
+  - É uma rodada só do roteador (chegada em todas as paradas), então é rápido; os minutos batem
+    com a opção mais rápida da rota completa.
+
+### Corrigido
+- Ao reabrir o app com uma viagem em andamento, a rota às vezes era desenhada antes de os
+  horários do dia carregarem e dava erro. Agora espera os horários.
+
 ## [0.25.0] — 2026-12-20
 ### Adicionado
 - **"Fale com a gente"**: mandar ideia, avisar erro ou elogiar **sem cadastro**, de dentro do app

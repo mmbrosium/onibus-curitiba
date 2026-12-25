@@ -391,6 +391,7 @@ function pintaInicio() {
   const lf = REDE ? linhasFav().map(idxLinha).filter(i => i >= 0) : [];
   h += `<div class="secao">Ônibus perto de você</div><div id="perto"></div>`;
   if (lf.length) h += `<div class="secao">Suas linhas</div><div class="linhasFav">${lf.map(i => `<button data-lf="${i}">${chip(i)}<span>${esc(REDE.linhas[i].nome)}</span></button>`).join("")}</div>`;
+  h += `<div id="conhecidos"></div>`;
   h += htmlRotasSalvas();
   h += `<button class="linkAjustes" id="btnAjustesIni">${ic("info")}<span>Texto maior, tema escuro e outros ajustes</span>${ic("seta")}</button>`;
   h += `<button class="linkAjustes" id="btnFeedbackIni">${ic("editar")}<span>Tem uma ideia ou achou um erro? Conta pra gente</span>${ic("seta")}</button>`;
@@ -403,6 +404,59 @@ function pintaInicio() {
   ligaRotasSalvas(box);
   pintaPerto();
   pintaSugestoes();
+  pintaConhecidos();
+}
+// ---------------------------------------------------------------- lugares conhecidos
+// "Da sua casa até a Rodoferroviária, o MON, a Rua XV…": uma rodada só do RAPTOR (Rede.alcance)
+// dá a chegada em todas as paradas; cada lugar pega a melhor parada perto dele + a caminhada.
+let CONHECIDOS = null, conhSeq = 0, conhDe = null, conhTodos = false;
+async function pintaConhecidos() {
+  const box = $("#conhecidos"); if (!box || !REDE) return;
+  if (!CONHECIDOS) CONHECIDOS = await fetch("dados/conhecidos.json").then(r => r.ok ? r.json() : { lugares: [] }).then(j => j.lugares).catch(() => []);
+  if (!CONHECIDOS.length || !$("#conhecidos")) return;
+  const casa = fav("casa");
+  const aqui = POS && Date.now() - POS.t < 300000 ? { nome: "Onde você está", lat: POS.lat, lon: POS.lon, gps: true } : null;
+  const longeDeCasa = aqui && casa && Roteador.hav(aqui.lat, aqui.lon, casa.lat, casa.lon) > 400;
+  const ops = [];
+  if (aqui && (!casa || longeDeCasa)) ops.push({ k: "aqui", txt: "Daqui", o: aqui });
+  if (casa) ops.push({ k: "casa", txt: "De casa", o: casa });
+  if (!ops.length) { box.innerHTML = ""; return; }
+  const op = ops.find(x => x.k === conhDe) || ops[0];
+  const seq = ++conhSeq;
+  const titulo = op.k === "casa" ? "Da sua casa até" : "Daqui até";
+  const cab = `<div class="secao conhCab"><span>${titulo}</span>${ops.length > 1 ? `<span class="conhDe">${ops.map(x =>
+    `<button data-de="${x.k}" class="${x === op ? "on" : ""}" aria-pressed="${x === op}">${x.txt}</button>`).join("")}</span>` : ""}</div>`;
+  if (!box.innerHTML) box.innerHTML = cab + `<div class="carregando">Calculando…</div>`;
+  await preparaServico(new Date());
+  await new Promise(r => setTimeout(r, 20));
+  if (seq !== conhSeq || !$("#conhecidos")) return;
+  const t0 = agoraMin(), o = op.o;
+  const st = REDE.alcance(o, t0);
+  const star = st ? Float64Array.from(st) : null;
+  const lista = CONHECIDOS.map(l => {
+    const pe = Roteador.hav(o.lat, o.lon, l.lat, l.lon) * Roteador.SINUOSO / Roteador.ANDAR;
+    let bus = Infinity;
+    if (star) for (const [s, m] of REDE.perto(l.lat, l.lon, 700)) {
+      const t = star[s] + m * Roteador.SINUOSO / Roteador.ANDAR - t0;
+      if (t < bus) bus = t;
+    }
+    if (pe < 2) return { l, min: 0, aPe: true, perto: true };
+    const aPe = pe <= 25 && pe <= bus + 5;
+    return { l, min: aPe ? pe : bus, aPe };
+  });
+  const mostra = conhTodos ? lista : lista.slice(0, 8);
+  box.innerHTML = cab + `<div class="conhGrade">${mostra.map((x, i) => {
+    const sub = x.perto ? "Você está aqui" : x.aPe ? `${ic("andar", "ic sm")} ~${minTxt(x.min)} a pé`
+      : x.min > 180 ? "Sem ônibus agora" : `${ic("onibus", "ic sm")} ~${minTxt(x.min)}`;
+    return `<button class="conh" data-ck="${CONHECIDOS.indexOf(x.l)}"${x.perto ? " disabled" : ""}><b>${esc(x.l.nome)}</b><span>${sub}</span></button>`;
+  }).join("")}</div>` + (lista.length > 8 ? `<button class="linkTxt conhMais" id="conhMais">${conhTodos ? "Mostrar menos" : `Ver mais ${lista.length - 8} lugares`}</button>` : "");
+  box.querySelectorAll("[data-de]").forEach(b => b.onclick = () => { conhDe = b.dataset.de; box.innerHTML = ""; pintaConhecidos(); });
+  const mais = $("#conhMais"); if (mais) mais.onclick = () => { conhTodos = !conhTodos; pintaConhecidos(); };
+  box.querySelectorAll("[data-ck]").forEach(b => b.onclick = () => {
+    const l = CONHECIDOS[+b.dataset.ck];
+    estado.origem = op.o; estado.destino = { nome: l.nome, lat: l.lat, lon: l.lon };
+    estado.quando = null; salvaEstado(); vaiAba("rotas"); planeja();
+  });
 }
 let sugSeq = 0;
 let sugPos = null;
@@ -494,7 +548,7 @@ async function pintaPerto(pedir = false) {
     return;
   }
   // a sugestão de casa/trabalho depende de onde a pessoa está: refaz quando a posição chega ou muda
-  if (ref === POS && (!sugPos || Roteador.hav(sugPos.lat, sugPos.lon, POS.lat, POS.lon) > 150)) pintaSugestoes();
+  if (ref === POS && (!sugPos || Roteador.hav(sugPos.lat, sugPos.lon, POS.lat, POS.lon) > 150)) { pintaSugestoes(); pintaConhecidos(); }
   await preparaServico(new Date());
   const t = agoraMin();
   const pts = REDE.pontosPerto(ref.lat, ref.lon, 600, 4);
@@ -1416,6 +1470,8 @@ function retomaViagem() {
 async function abreViagem() {
   if (!GUIA) return;
   const { j, o, d } = GUIA;
+  try { await preparaServico(new Date()); } catch (e) { /* sem horários: mostra sem "pega a que vier" */ }
+  if (!GUIA) return;
   if (!$("#telaDetalhe").classList.contains("on")) await abreRota(j, o, d);
   else renderPassos(j, o, d);
   pintaGuia(); pintaBarraViagem();
