@@ -2,6 +2,19 @@
 
 Formato baseado em "Keep a Changelog".
 
+## [0.27.0] — 2026-12-25
+### Adicionado
+- **O Oni, mascote do app** (mora dentro da palavra **ôni**bus; desenho próprio). Aparece
+  procurando a rota ("O oni está buscando sua rota…", com frases que variam), dormindo quando não
+  tem ônibus ("Nem o oni achou…"), sem jeito quando a internet falha e feliz ao receber um
+  feedback. Grátis pra todo mundo; quem preferir esconde em Ajustes → Mascote.
+- **Coleção Japão nos enfeites de apoiador**: temas Sakura e Matcha (R$ 1), Grande Onda e Tóquio
+  à noite (R$ 5), Laca e ouro (R$ 25). Além da cor, mudam o topo (estampas de pétalas, ondas
+  seigaiha, neon) e o fundo, no claro e no escuro.
+- **Máscaras de oni como selo**: vermelha (R$ 1), azul (R$ 5) e dourada (R$ 25). O mascote fica
+  da cor da máscara escolhida.
+- Os temas de Curitiba (ipê, araucária, tubo…) continuam; o visual grátis não mudou.
+
 ## [0.26.0] — 2026-12-25
 ### Adicionado
 - **"Da sua casa até…" / "Daqui até…"** no Início: o tempo de ônibus até os lugares mais

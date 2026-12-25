@@ -111,6 +111,15 @@ genéricos.
   só aplicar depois de checar a marca (INPI) e o domínio.
 - Feedback (v0.25) aguardando o criador escolher Google Forms ou Formspree.
 
+- Mesma data, depois: o criador explicou que "Oni Bus" é pela estética japonesa (o oni, o
+  ogro do folclore) e curtiu as falas do mascote. Feito na v0.27: mascote Oni, falas, coleção
+  Japão de temas e máscaras de oni pros apoiadores. **Nome: OniBus virou o favorito**, mas
+  continua "Ônibus Curitiba" no app até checar INPI, domínio e lojas ("ônibus" é palavra comum;
+  registrar junto com o mascote ajuda). Não copiar nada de jogos/animes (ex.: Onimusha é marca
+  da Capcom): o oni é do folclore e o desenho é nosso.
+- Ideias pra depois: roupinhas do mascote (capa de chuva, cachecol), oni no ícone do app quando
+  o nome mudar, a pessoa escolher os próprios lugares na grade "Da sua casa até…".
+
 ## Antes (15/12/2026)
 - O criador mandou fazer "tudo de uma vez, menos o nome" (nome só depois de verificar).
 - Retorno do amigo: **não achou o endereço do trabalho**. Causa: o Nominatim só acha o número

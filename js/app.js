@@ -218,7 +218,7 @@ $("#fbEnviar").onclick = async () => {
   try {
     if (!navigator.onLine) throw new Error("sem internet");
     await mandaFeedback(m, c);
-    est.textContent = "Recebido, valeu! 💛 Cada mensagem é lida."; est.className = "fbEstado ok";
+    est.innerHTML = (temOni() ? oniSvg("feliz") : "") + "Recebido, valeu! 💛 Cada mensagem é lida."; est.className = "fbEstado ok";
   } catch (e) {
     LS.set("oc_fb_fila", [...LS.get("oc_fb_fila", []), m]);
     est.textContent = "Sem conexão agora. Guardamos a mensagem e ela vai sozinha quando a internet voltar."; est.className = "fbEstado ok";
@@ -230,7 +230,7 @@ $("#fbEnviar").onclick = async () => {
 // ---------------------------------------------------------------- dados
 let CARREGOU = false;
 async function carrega() {
-  if (!REDE) $("#listaLinhas").innerHTML = `<div class="vazio">Carregando as linhas…</div>`;
+  if (!REDE) $("#listaLinhas").innerHTML = esperando("O oni está acordando os ônibus…", "Carregando as linhas…");
   try {
     const gps = fetch("dados/tempos_gps.json").then(r => r.ok ? r.json() : null).catch(() => null);
     const r = await fetch("dados/rede.json");
@@ -256,7 +256,7 @@ async function carrega() {
   } catch (e) {
     console.error(e);
     REDE = null;
-    const msg = `<div class="vazio">Não consegui baixar a lista de ônibus. Confira a internet.<br><button class="btnSec tentaDeNovo">Tentar de novo</button></div>`;
+    const msg = vazioOni("ops", `${temOni() ? "O oni não conseguiu" : "Não consegui"} baixar a lista de ônibus. Confira a internet.<br><button class="btnSec tentaDeNovo">Tentar de novo</button>`, "info");
     $("#resultados").innerHTML = msg;
     $("#listaLinhas").innerHTML = msg;
     document.querySelectorAll(".tentaDeNovo").forEach(b => b.onclick = () => { b.disabled = true; b.textContent = "Carregando…"; carrega(); });
@@ -276,6 +276,46 @@ async function tracado(linhaIdx) {
   const id = REDE.linhas[linhaIdx].id;
   if (!TRACADOS[id]) TRACADOS[id] = fetch(`dados/tracados/${encodeURIComponent(id)}.json`).then(r => r.json()).catch(() => []);
   return TRACADOS[id];
+}
+
+// ---------------------------------------------------------------- mascote
+// Oni: mascote do app (o "ÔNI" de ônibus). Desenho próprio, SVG, cores por variável CSS.
+// cara: "" (normal) | "busca" | "dorme" | "feliz" | "ops"
+function oniSvg(cara = "", cls = "") {
+  const olhoB = (x) => `<circle cx="${x}" cy="38" r="5.2" fill="#fff"/>`;
+  let olhos, boca, extra = "";
+  if (cara === "dorme") {
+    olhos = `<path d="M18 39q5 4 10 0M36 39q5 4 10 0" fill="none" stroke="#2b2233" stroke-width="2.4" stroke-linecap="round"/>`;
+    boca = `<ellipse cx="32" cy="50" rx="3" ry="2.4" fill="#2b2233"/>`;
+    extra = `<g class="oniZ" fill="var(--oniZ,#7c8496)" font-family="system-ui,sans-serif" font-weight="800"><text x="50" y="14" font-size="11">z</text><text x="57" y="7" font-size="8">z</text></g>`;
+  } else if (cara === "feliz") {
+    olhos = `<path d="M18 40q5-6 10 0M36 40q5-6 10 0" fill="none" stroke="#2b2233" stroke-width="2.6" stroke-linecap="round"/>`;
+    boca = `<path d="M23 46q9 10 18 0z" fill="#2b2233"/><path d="M25.5 46.6l2.2 4 2.2-4zM34.1 46.6l2.2 4 2.2-4z" fill="#fff"/>`;
+  } else if (cara === "ops") {
+    olhos = olhoB(23) + olhoB(41) + `<circle cx="23" cy="39" r="1.9" fill="#2b2233"/><circle cx="41" cy="39" r="1.9" fill="#2b2233"/>`;
+    boca = `<path d="M25 52q7-5 14 0" fill="none" stroke="#2b2233" stroke-width="2.4" stroke-linecap="round"/><path d="M26.5 50.2l1.8-4 1.8 3zM33.9 49.2l1.8-3 1.8 4z" fill="#fff"/>`;
+    extra = `<path d="M55 24c2.4 3.4 3.4 5.2 3.4 6.8a3.4 3.4 0 0 1-6.8 0c0-1.6 1-3.4 3.4-6.8z" fill="#7cc4f5"/>`;
+  } else {
+    olhos = olhoB(23) + olhoB(41) + `<g class="oniPup"><circle cx="${cara === "busca" ? 24.6 : 23.6}" cy="38.4" r="2.7" fill="#2b2233"/><circle cx="${cara === "busca" ? 42.6 : 40.4}" cy="38.4" r="2.7" fill="#2b2233"/></g>`;
+    boca = `<path d="M24 48q8 6 16 0" fill="none" stroke="#2b2233" stroke-width="2.4" stroke-linecap="round"/><path d="M26 49.4l2-4.6 2 5.6zM34 50.4l2-5.6 2 4.6z" fill="#fff"/>`;
+  }
+  const sobr = cara === "dorme" || cara === "feliz" ? `M17 31l10 1M47 31l-10 1` : cara === "ops" ? `M17 32l10-2M47 32l-10-2` : `M17 29l10 3.4M47 29l-10 3.4`;
+  return `<svg class="oni ${cara ? "oni-" + cara : ""} ${cls}" viewBox="0 0 64 64" aria-hidden="true">
+<path d="M19 22C13 14 13 6 17 1c3 6 8 10 12 14zM45 22c6-8 6-16 2-21-3 6-8 10-12 14z" fill="var(--oniChifre,#ffe7b0)" stroke="#2b2233" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M9 35c0-14 10-22 23-22s23 8 23 22c0 15-10 24-23 24S9 50 9 35z" fill="var(--oniPele,#e5484d)" stroke="#2b2233" stroke-width="1.8"/>
+<path d="M13 27c2-9 10-14 19-14s17 5 19 14c-4-4-8-5-12-3-2-4-12-4-14 0-4-2-8-1-12 3z" fill="#2b2233"/>
+<ellipse cx="16.5" cy="45" rx="3.6" ry="2.4" fill="#fff" opacity=".28"/><ellipse cx="47.5" cy="45" rx="3.6" ry="2.4" fill="#fff" opacity=".28"/>
+<path d="${sobr}" fill="none" stroke="#2b2233" stroke-width="3.4" stroke-linecap="round"/>
+${olhos}${boca}${extra}</svg>`;
+}
+// quem não curte o mascote esconde nos ajustes (oc_oni = "nao"): volta o texto simples
+const temOni = () => LS.get("oc_oni", "sim") !== "nao";
+const BUSCAS_ONI = ["O oni está buscando sua rota…", "O oni está conferindo os horários…", "O oni está correndo atrás do ônibus…", "O oni está farejando o melhor caminho…"];
+function esperando(txtOni, txtSimples) {
+  return temOni() ? `<div class="carregando comOni">${oniSvg("busca")}<span>${txtOni}</span></div>` : `<div class="carregando">${txtSimples}</div>`;
+}
+function vazioOni(cara, html, icone = "onibus") {
+  return `<div class="vazio${temOni() ? " comOni" : ""}">${temOni() ? oniSvg(cara) : ic(icone)}<br>${html}</div>`;
 }
 
 // ---------------------------------------------------------------- peças visuais
@@ -463,7 +503,7 @@ let sugPos = null;
 async function pintaSugestoes() {
   const box = $("#sugCT"); if (!box) return;
   const casa = fav("casa"), trab = fav("trabalho"), seq = ++sugSeq;
-  if (!REDE) { box.innerHTML = `<div class="carregando">Carregando as linhas…</div>`; return; }
+  if (!REDE) { box.innerHTML = esperando("O oni está acordando os ônibus…", "Carregando as linhas…"); return; }
   const aqui = POS && Date.now() - POS.t < 300000 ? { nome: "Onde você está", lat: POS.lat, lon: POS.lon, gps: true } : null;
   sugPos = aqui;
   const perto = (a, b) => a && b && Roteador.hav(a.lat, a.lon, b.lat, b.lon) < 400;
@@ -532,7 +572,7 @@ function pegaPosicao(pedir) {
 }
 async function pintaPerto(pedir = false) {
   const box = $("#perto"); if (!box) return;
-  if (!REDE) { box.innerHTML = `<div class="carregando">Carregando as linhas…</div>`; return; }
+  if (!REDE) { box.innerHTML = esperando("O oni está acordando os ônibus…", "Carregando as linhas…"); return; }
   let ref = POS && Date.now() - POS.t < 120000 ? POS : null;
   if (!ref) {
     if (pedir) box.innerHTML = `<div class="carregando">Pegando sua localização…</div>`;
@@ -596,8 +636,8 @@ async function planeja() {
   pintaCampos();
   const box = $("#resultados");
   if (!estado.origem || !estado.destino) return mostraInicio();
-  if (!REDE) { box.innerHTML = `<div class="carregando">Carregando as linhas…</div>`; return; }
-  box.innerHTML = `<div class="carregando">Procurando as melhores rotas…</div>`;
+  if (!REDE) { box.innerHTML = esperando("O oni está acordando os ônibus…", "Carregando as linhas…"); return; }
+  box.innerHTML = esperando(BUSCAS_ONI[Math.floor(Math.random() * BUSCAS_ONI.length)], "Procurando as melhores rotas…");
   const quando = estado.quando || new Date();
   const t0 = quando.getHours() * 60 + quando.getMinutes();
   try {
@@ -660,7 +700,8 @@ function renderResultados() {
         <div class="cRodape">${rodapeCartao(j)}</div></button>`;
     });
   } else {
-    h += `<div class="vazio">${ic("onibus")}<br>${ULTIMO.chegar ? `Não achei ônibus que chegue até ${hm(ULTIMO.t0)}.<br>Tente um horário mais tarde.` : "Não achei rota de ônibus nesse horário.<br>Tente outro horário ou um ponto mais perto de uma linha."}</div>`;
+    h += vazioOni("dorme", ULTIMO.chegar ? `${temOni() ? "Nem o oni achou" : "Não achei"} ônibus que chegue até ${hm(ULTIMO.t0)}.<br>Tente um horário mais tarde.`
+      : `${temOni() ? "Nem o oni achou" : "Não achei"} rota de ônibus nesse horário.<br>Tente outro horário ou um ponto mais perto de uma linha.`);
   }
   h += `<div class="secao">Outras opções</div>
     <button class="outro" data-outro="andar">${ic("andar")}<div><b>${minTxt(res.andar.min)}</b> <span>a pé · ${(res.andar.m / 1000).toFixed(1)} km</span></div></button>
@@ -1170,9 +1211,9 @@ async function calculaEnc() {
     box.innerHTML = `<div class="vazio">${ic("grupo")}<br>Coloque de onde cada pessoa sai.<br>O app procura o lugar em que <b>ninguém</b> precisa atravessar a cidade sozinho — a viagem mais longa do grupo fica a menor possível.</div>`;
     return;
   }
-  if (!REDE) { box.innerHTML = `<div class="carregando">Carregando as linhas…</div>`; return; }
+  if (!REDE) { box.innerHTML = esperando("O oni está acordando os ônibus…", "Carregando as linhas…"); return; }
   const seq = ++encSeq;
-  box.innerHTML = `<div class="carregando">Procurando o lugar mais justo pra todo mundo…</div>`;
+  box.innerHTML = esperando("O oni está procurando o lugar mais justo pra todo mundo…", "Procurando o lugar mais justo pra todo mundo…");
   const quando = estado.quando || new Date();
   let t0 = quando.getHours() * 60 + quando.getMinutes();
   const tLimite = estado.quando && estado.chegar ? t0 : null;
@@ -1705,6 +1746,12 @@ function aplicaAparencia() {
 }
 $("#segModo").querySelectorAll("button").forEach(b => b.onclick = () => { LS.set("oc_modo", b.dataset.m); aplicaAparencia(); });
 $("#segLetra").querySelectorAll("button").forEach(b => b.onclick = () => { LS.set("oc_letra", b.dataset.l); aplicaAparencia(); });
+function pintaSegOni() {
+  $("#segOni").querySelectorAll("button").forEach(b => { const on = (b.dataset.o === "nao") === !temOni(); b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+  $("#oniSobre").innerHTML = oniSvg("feliz");
+}
+$("#segOni").querySelectorAll("button").forEach(b => b.onclick = () => { LS.set("oc_oni", b.dataset.o); pintaSegOni(); });
+pintaSegOni();
 aplicaAparencia();
 
 // quando
@@ -1753,7 +1800,7 @@ if (location.hash === "#rotas") vaiAba("rotas");
 const NIVEIS = [
   { v: 1, nome: "Cafezinho", meses: 1, txt: "Todas as cores do app por 1 mês" },
   { v: 5, nome: "Passagem", meses: 6, txt: "Cores especiais e selo à sua escolha, por 6 meses" },
-  { v: 25, nome: "Apoiador fiel", meses: 0, txt: "Tudo pra sempre + a cor Dourado e seu nome no mural (se quiser)" },
+  { v: 25, nome: "Apoiador fiel", meses: 0, txt: "Tudo pra sempre + Dourado, Laca e ouro, a máscara dourada e seu nome no mural (se quiser)" },
 ];
 const TEMAS = [
   { id: "", nome: "Padrão", cor: "#0e9f6e", nivel: 0 },
@@ -1766,8 +1813,18 @@ const TEMAS = [
   { id: "noite", nome: "Noite curitibana", cor: "#4f46e5", nivel: 5 },
   { id: "pinhao", nome: "Pinhão", cor: "#9a5b2a", nivel: 5 },
   { id: "dourado", nome: "Dourado", cor: "#b8860b", nivel: 25 },
+  // coleção Japão (o "oni" de ônibus): além da cor, mudam o topo e o fundo
+  { id: "sakura", nome: "Sakura", cor: "#e2679a", nivel: 1, g: "jp" },
+  { id: "matcha", nome: "Matcha", cor: "#6b8f2e", nivel: 1, g: "jp" },
+  { id: "onda", nome: "Grande Onda", cor: "#1d4f91", nivel: 5, g: "jp" },
+  { id: "toquio", nome: "Tóquio à noite", cor: "#e0218a", nivel: 5, g: "jp" },
+  { id: "laca", nome: "Laca e ouro", cor: "#b3261e", nivel: 25, g: "jp" },
 ];
-const SELOS_AP = [{ id: "coracao", nome: "coração", nivel: 1 }, { id: "estrela", nome: "estrela", nivel: 5 }, { id: "onibus", nome: "ônibus", nivel: 5 }];
+// máscaras de oni: vermelho (aka-oni), azul (ao-oni) e dourado; o mascote do app fica da cor escolhida
+const SELOS_AP = [{ id: "coracao", nome: "coração", nivel: 1 }, { id: "oni", nome: "máscara de oni vermelha", nivel: 1, pele: "#e5484d" },
+  { id: "estrela", nome: "estrela", nivel: 5 }, { id: "onibus", nome: "ônibus", nivel: 5 }, { id: "oni-azul", nome: "máscara de oni azul", nivel: 5, pele: "#3b82f6" },
+  { id: "oni-ouro", nome: "máscara de oni dourada", nivel: 25, pele: "#f5b301" }];
+const seloHtml = x => x.pele ? `<span class="seloOni" style="--oniPele:${x.pele}">${oniSvg("")}</span>` : ic(x.id);
 let APOIO = null, NIVEL_ESC = 5;
 const hojeISO = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 // mesmo dia daqui a n meses; se o mês não tem esse dia, o último dia dele
@@ -1801,8 +1858,9 @@ function aplicaTema() {
   if (id) document.documentElement.dataset.tema = id; else delete document.documentElement.dataset.tema;
   const sl = SELOS_AP.find(x => x.id === LS.get("oc_selo", "coracao") && x.nivel <= nv) || SELOS_AP[0];
   $("#seloApoiador").hidden = !nv;
-  $("#seloApoiador").innerHTML = ic(sl.id);
+  $("#seloApoiador").innerHTML = seloHtml(sl);
   $("#seloApoiador").dataset.selo = sl.id;
+  if (nv && sl.pele) document.documentElement.style.setProperty("--oniPele", sl.pele); else document.documentElement.style.removeProperty("--oniPele");
 }
 // PIX "copia e cola" (BR Code, padrão do Banco Central); valor opcional (campo 54)
 function pixCopiaCola(chave, nome, cidade, valor) {
@@ -1868,9 +1926,11 @@ async function pintaApoio() {
 function pintaTemas() {
   const nv = nivelAtivo(), a = apoio(), at = apoioAtivo(), atual = LS.get("oc_tema", ""), selo = LS.get("oc_selo", "coracao");
   const bloq = t => t.nivel > nv;
-  $("#temas").innerHTML = TEMAS.map(t => `<button class="tema${!bloq(t) && t.id === (document.documentElement.dataset.tema || "") ? " on" : ""}" data-t="${t.id}" ${bloq(t) ? "disabled" : ""}
-      aria-pressed="${!bloq(t) && t.id === atual}"><span class="bolaT" style="background:${t.cor}"></span>${t.nome}${bloq(t) ? `<small>R$ ${t.nivel}</small>` : ""}</button>`).join("");
-  $("#selos").innerHTML = `<span class="sub">Selo no topo:</span>` + SELOS_AP.map(x => `<button class="tema selo${x.nivel <= nv && x.id === selo ? " on" : ""}" data-s="${x.id}" ${x.nivel > nv ? "disabled" : ""} aria-label="Selo ${x.nome}">${ic(x.id)}${x.nivel > nv ? `<small>R$ ${x.nivel}</small>` : ""}</button>`).join("");
+  const btTema = t => `<button class="tema${!bloq(t) && t.id === (document.documentElement.dataset.tema || "") ? " on" : ""}" data-t="${t.id}" ${bloq(t) ? "disabled" : ""}
+      aria-pressed="${!bloq(t) && t.id === atual}"><span class="bolaT" style="background:${t.cor}"></span>${t.nome}${bloq(t) ? `<small>R$ ${t.nivel}</small>` : ""}</button>`;
+  $("#temas").innerHTML = `<span class="sub grupoT">Curitiba</span>` + TEMAS.filter(t => !t.g).map(btTema).join("") +
+    `<span class="sub grupoT">Japão <span class="jp" aria-hidden="true">鬼</span> · mudam também o topo e o fundo</span>` + TEMAS.filter(t => t.g === "jp").map(btTema).join("");
+  $("#selos").innerHTML = `<span class="sub">Selo no topo:</span>` + SELOS_AP.map(x => `<button class="tema selo${x.nivel <= nv && x.id === selo ? " on" : ""}" data-s="${x.id}" ${x.nivel > nv ? "disabled" : ""} aria-label="Selo ${x.nome}">${seloHtml(x)}${x.nivel > nv ? `<small>R$ ${x.nivel}</small>` : ""}</button>`).join("");
   let est;
   if (at) est = `<b>Valeu demais pelo apoio! 💛</b> Nível R$ ${at.nivel} · ${at.ate ? `vale até ${fmtDia(at.ate)}` : "pra sempre"}. Escolha uma cor acima.`;
   else if (a && a.ate) est = `Seu apoio valeu até ${fmtDia(a.ate)}. Obrigado! As cores voltaram ao padrão; o tema claro e escuro continuam grátis nos ajustes.`;
