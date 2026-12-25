@@ -2,6 +2,62 @@
 
 Formato baseado em "Keep a Changelog".
 
+## [0.27.0] — 2026-12-25
+### Adicionado
+- **O Oni, mascote do app** (mora dentro da palavra **ôni**bus; desenho próprio). Aparece
+  procurando a rota ("O oni está buscando sua rota…", com frases que variam), dormindo quando não
+  tem ônibus ("Nem o oni achou…"), sem jeito quando a internet falha e feliz ao receber um
+  feedback. Grátis pra todo mundo; quem preferir esconde em Ajustes → Mascote.
+- **Coleção Japão nos enfeites de apoiador**: temas Sakura e Matcha (R$ 1), Grande Onda e Tóquio
+  à noite (R$ 5), Laca e ouro (R$ 25). Além da cor, mudam o topo (estampas de pétalas, ondas
+  seigaiha, neon) e o fundo, no claro e no escuro.
+- **Máscaras de oni como selo**: vermelha (R$ 1), azul (R$ 5) e dourada (R$ 25). O mascote fica
+  da cor da máscara escolhida.
+- Os temas de Curitiba (ipê, araucária, tubo…) continuam; o visual grátis não mudou.
+
+## [0.26.0] — 2026-12-25
+### Adicionado
+- **"Da sua casa até…" / "Daqui até…"** no Início: o tempo de ônibus até os lugares mais
+  conhecidos de Curitiba já calculado (Rodoferroviária, Rua XV, Praça Tiradentes, Hospital de
+  Clínicas, UFPR, Mercado Municipal, MON, Jardim Botânico, Barigui, Ópera de Arame…). Mostra 8,
+  com "ver mais". Se a pessoa está longe de casa, dá pra trocar entre "Daqui" e "De casa".
+  Tocar abre a rota completa. Lista em `dados/conhecidos.json`.
+  - É uma rodada só do roteador (chegada em todas as paradas), então é rápido; os minutos batem
+    com a opção mais rápida da rota completa.
+
+### Corrigido
+- Ao reabrir o app com uma viagem em andamento, a rota às vezes era desenhada antes de os
+  horários do dia carregarem e dava erro. Agora espera os horários.
+
+## [0.25.0] — 2026-12-20
+### Adicionado
+- **"Fale com a gente"**: mandar ideia, avisar erro ou elogiar **sem cadastro**, de dentro do app
+  (Início, Ajustes e "Algo errado nesta rota/linha? Avise", que já leva as linhas e horários).
+  Contato opcional pra resposta. Sem internet, a mensagem fica guardada e vai sozinha depois.
+  O destino é configurado em `dados/contato.json` (Google Forms ou Formspree); sem configurar,
+  segue pelo GitHub com o texto preenchido.
+
+## [0.24.0] — 2026-12-20
+### Adicionado
+- **A rota escolhida fica até o fim.** Depois de tocar em "Iniciar", a viagem continua mesmo
+  saindo da tela da rota, trocando de aba ou fechando o app:
+  - uma faixa "Viagem em andamento" fica no pé da tela (toque pra voltar ao guia) e os avisos
+    de sair, pegar e descer continuam;
+  - a viagem fica guardada só no aparelho e volta sozinha ao abrir o app; termina ao chegar,
+    em "Encerrar" ou uma hora depois da chegada prevista.
+- **"Outra rota daqui"** no guia: calcula do lugar onde a pessoa está até o mesmo destino. Se o
+  ônibus já devia ter passado (contando o atraso típico daquele horário), o botão vira
+  **"Perdeu o ônibus? Ver outra rota daqui"**. A viagem antiga só é trocada quando a pessoa
+  inicia a nova.
+- O guia usa o atraso típico: "passa em ~3 min (07:44) · costuma atrasar ~2" e, depois da hora,
+  "costuma atrasar até ~5 min, espere mais um pouco" antes de dizer que passou.
+
+### Mudado
+- **Nome das linhas por extenso**, como no ônibus: "Vila Esperança", "Santa Cândida / Capão
+  Raso", "Jardim Mercês", "Madrugueiro Boqueirão", "Sítio Cercado"… (123 linhas). O nome curto
+  da URBS continua achando a linha na busca ("c raso"). O que é ambíguo ("C. Música", "R. Prado")
+  ficou como veio. Em "Pega a que vier" aparece o nome de cada linha.
+
 ## [0.23.0] — 2026-12-16
 ### Adicionado
 - **Busca de empresas e lugares pelo nome**, como no Maps: "dbm portão", "hospital pequeno

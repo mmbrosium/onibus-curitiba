@@ -497,6 +497,7 @@
       const g2 = grupo(perna.ate);
       const durBase = perna.chega - perna.sai, hora = Math.floor(perna.sai / 60);
       const out = new Map([[perna.linha, durBase]]);
+      if (!this.partidas) return [perna.linha];   // horários do dia ainda carregando
       const de = this.est[perna.de] >= 0 ? this._paradasDaEst(this.est[perna.de]) : [perna.de];
       for (const s of de) for (const [pi, i] of this.passa[s]) {
         const p = this.padroes[pi];

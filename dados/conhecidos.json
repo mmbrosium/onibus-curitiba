@@ -1,0 +1,24 @@
+{
+  "_leia": "Lugares conhecidos de Curitiba que aparecem no Início com o tempo de ônibus já calculado (de casa ou de onde a pessoa está). Coordenadas do OpenStreetMap/Overture. Ordem = ordem na tela. g: dia (dia a dia) ou passeio.",
+  "lugares": [
+    {"nome": "Rodoferroviária", "lat": -25.43791, "lon": -49.25767, "g": "dia"},
+    {"nome": "Centro (Rua XV)", "lat": -25.43224, "lon": -49.27433, "g": "dia"},
+    {"nome": "Praça Tiradentes", "lat": -25.42973, "lon": -49.27195, "g": "dia"},
+    {"nome": "Hospital de Clínicas", "lat": -25.42417, "lon": -49.26203, "g": "dia"},
+    {"nome": "UFPR (Santos Andrade)", "lat": -25.42887, "lon": -49.26652, "g": "dia"},
+    {"nome": "Mercado Municipal", "lat": -25.43389, "lon": -49.25710, "g": "dia"},
+    {"nome": "Museu Oscar Niemeyer (MON)", "lat": -25.40996, "lon": -49.26727, "g": "passeio"},
+    {"nome": "Jardim Botânico", "lat": -25.44170, "lon": -49.23866, "g": "passeio"},
+    {"nome": "Parque Barigui", "lat": -25.42762, "lon": -49.30984, "g": "passeio"},
+    {"nome": "Largo da Ordem", "lat": -25.42764, "lon": -49.27245, "g": "passeio"},
+    {"nome": "Ópera de Arame", "lat": -25.38450, "lon": -49.27615, "g": "passeio"},
+    {"nome": "Parque Tanguá", "lat": -25.37969, "lon": -49.28509, "g": "passeio"},
+    {"nome": "Passeio Público", "lat": -25.42530, "lon": -49.26750, "g": "passeio"},
+    {"nome": "Teatro Guaíra", "lat": -25.42809, "lon": -49.26510, "g": "passeio"},
+    {"nome": "Santa Felicidade", "lat": -25.40459, "lon": -49.32484, "g": "passeio"},
+    {"nome": "Torre Panorâmica", "lat": -25.42418, "lon": -49.29440, "g": "passeio"},
+    {"nome": "Praça do Japão", "lat": -25.44563, "lon": -49.28710, "g": "passeio"},
+    {"nome": "Arena da Baixada", "lat": -25.44834, "lon": -49.27687, "g": "passeio"},
+    {"nome": "Couto Pereira", "lat": -25.42099, "lon": -49.25949, "g": "passeio"}
+  ]
+}

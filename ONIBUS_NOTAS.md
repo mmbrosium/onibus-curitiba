@@ -82,6 +82,44 @@ genéricos.
 - Ideia pra depois, se faltar empresa: cadastro aberto de CNPJ da Receita Federal (nome fantasia +
   endereço, sem coordenada; dá pra achar o ponto com a nossa base de endereços).
 
+## 20/12/2026
+- v0.23 no ar (PR #18): "dbm portão" acha o DBM Call Center. Site liberado no ambiente pra
+  conferir depois de cada PR.
+- Pedidos: (1) **tempo real**; (2) nome dos ônibus nas linhas e rotas; (3) a rota escolhida
+  ficar até o fim ou até a pessoa escolher outra a partir de onde está.
+- (2) e (3) feitos na v0.24. (1) depende da credencial da URBS: o pedido **ainda não foi
+  enviado** (`docs/emails-sistemas.md`, E-mail/LAI da URBS). Enquanto isso o guia usa o atraso
+  típico. Pista não verificada: servidor socket.io público citado no TabNews (falta o link;
+  só usar se for público e permitido).
+- Perguntar ao criador o que significam as abreviações que ficaram: "C. Música" (150),
+  "R. Prado" (164), "A. Munhoz" (464), "C. Belém / S. Filho" (516), "R. Negro" (689),
+  "P. Belo" (710), "L.D." (520).
+
+- PR #19 aberto (v0.24). Pedido seguinte: um jeito do usuário mandar feedback → v0.25 "Fale com
+  a gente" (sem cadastro). **Falta o criador escolher o destino** e preencher
+  `dados/contato.json`: Google Forms (recomendado: grátis, sem limite, respostas numa planilha)
+  ou Formspree. Até lá, o envio cai no GitHub (precisa de conta). Passo a passo em
+  `docs/feedback.md`. Nunca pôr e-mail pessoal no arquivo (é público).
+
+## 25/12/2026
+- Ideia de um amigo do criador: salvar a casa e já mostrar as rotas até os lugares mais
+  conhecidos (Rodoferroviária, MON, Rua XV…), calculadas sozinhas → v0.26 "Da sua casa até…".
+  Próximo possível: a pessoa escolher/adicionar os lugares dela nessa grade.
+- Nomes sugeridos pelo amigo: Oni Bonde, Oni Bus, Urbus, Ur Bus, Your Bus. Opinião passada:
+  evitar "Urbus/Ur Bus" (confunde com a URBS, a empresa da prefeitura: risco de marca e de
+  parecer app oficial) e "Your Bus" (inglês, genérico). CuritiBus continua o preferido, mas
+  só aplicar depois de checar a marca (INPI) e o domínio.
+- Feedback (v0.25) aguardando o criador escolher Google Forms ou Formspree.
+
+- Mesma data, depois: o criador explicou que "Oni Bus" é pela estética japonesa (o oni, o
+  ogro do folclore) e curtiu as falas do mascote. Feito na v0.27: mascote Oni, falas, coleção
+  Japão de temas e máscaras de oni pros apoiadores. **Nome: OniBus virou o favorito**, mas
+  continua "Ônibus Curitiba" no app até checar INPI, domínio e lojas ("ônibus" é palavra comum;
+  registrar junto com o mascote ajuda). Não copiar nada de jogos/animes (ex.: Onimusha é marca
+  da Capcom): o oni é do folclore e o desenho é nosso.
+- Ideias pra depois: roupinhas do mascote (capa de chuva, cachecol), oni no ícone do app quando
+  o nome mudar, a pessoa escolher os próprios lugares na grade "Da sua casa até…".
+
 ## Antes (15/12/2026)
 - O criador mandou fazer "tudo de uma vez, menos o nome" (nome só depois de verificar).
 - Retorno do amigo: **não achou o endereço do trabalho**. Causa: o Nominatim só acha o número

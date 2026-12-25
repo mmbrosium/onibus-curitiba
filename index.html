@@ -180,6 +180,11 @@
   <div class="ajuste"><div class="sub" id="rotLetra">Tamanho do texto</div>
     <div class="segm" id="segLetra" role="radiogroup" aria-labelledby="rotLetra">
       <button role="radio" data-l="">Normal</button><button role="radio" data-l="grande">Grande</button><button role="radio" data-l="maior">Maior</button></div></div>
+  <div class="ajuste"><div class="sub" id="rotOni">Mascote (o Oni)</div>
+    <div class="segm" id="segOni" role="radiogroup" aria-labelledby="rotOni">
+      <button role="radio" data-o="sim">Mostrar</button><button role="radio" data-o="nao">Esconder</button></div></div>
+  <h3>Quem é o Oni?</h3>
+  <div class="oniSobre"><span id="oniSobre"></span><p>É o mascote do app: mora dentro da palavra <b>ôni</b>bus. No folclore japonês o oni é um ogro bravo; o nosso é gente boa e procura o ônibus com você. Se preferir sem ele, é só esconder aqui em cima.</p></div>
   <h3>Sobre o app</h3>
   <p>App feito pra ajudar quem anda de ônibus em Curitiba a perder menos tempo — principalmente esperando no terminal. Sem anúncio, sem cadastro, sem "baixe o app".</p>
   <h3>De onde vêm os horários</h3>
@@ -188,16 +193,31 @@
   <h3>Seus dados</h3>
   <p>Sem cadastro e sem rastreio. Casa, trabalho, favoritos e buscas ficam só neste aparelho; sua localização é usada só no aparelho. Mapa do OpenFreeMap; ruas, números e caminhos a pé vêm do OpenStreetMap; empresas e lugares, do Overture Maps.</p>
   <p><a href="privacidade.html">Privacidade e termos de uso</a></p>
-  <h3>Achou um erro?</h3>
-  <p>Horário errado, linha que mudou, ponto no lugar errado: avise e ajuda todo mundo. Em cada rota e linha tem “Algo errado? Avise”.</p>
-  <a class="btnSec" id="btnReportar" href="https://github.com/mmbrosium/onibus-curitiba/issues/new" target="_blank" rel="noopener"><svg class="ic"><use href="#i-info"/></svg>Reportar problema</a>
+  <h3>Fale com a gente</h3>
+  <p>Ideia, erro (horário errado, linha que mudou, ponto no lugar errado) ou elogio: é por aqui que o app melhora. Sem cadastro.</p>
+  <button class="btnSec" id="btnFeedbackSobre"><svg class="ic"><use href="#i-editar"/></svg>Mande sua ideia ou avise um erro</button>
   <h3>Instalar no celular ou no PC</h3>
   <p id="instalaTexto">Dá pra instalar como app (ícone na tela inicial, abre em tela cheia e funciona sem internet com os horários guardados).</p>
   <button class="btnSec" id="btnInstalar" hidden><svg class="ic"><use href="#i-mais"/></svg>Instalar o app</button>
   <h3>Código aberto</h3>
   <p>Gratuito e feito por uma pessoa só, sem fins lucrativos. Qualquer um pode ver, copiar e melhorar o código (licença GPLv3: quem copiar mantém aberto também).</p>
   <button class="btnSec" id="btnApoioSobre"><svg class="ic"><use href="#i-coracao"/></svg>Apoie o projeto</button>
-  <p class="sub"><a href="https://github.com/mmbrosium/onibus-curitiba" target="_blank" rel="noopener">Código no GitHub</a> · <span id="versao">v0.23.0</span></p>
+  <p class="sub"><a href="https://github.com/mmbrosium/onibus-curitiba" target="_blank" rel="noopener">Código no GitHub</a> · <span id="versao">v0.27.0</span></p>
+</div>
+
+<div class="folha" id="folhaFeedback" role="dialog" aria-modal="true" aria-labelledby="fbTit">
+  <h2 id="fbTit">Fale com a gente</h2>
+  <div class="segm" id="fbTipo" role="radiogroup" aria-label="Tipo de mensagem">
+    <button role="radio" data-t="ideia">💡 Ideia</button><button role="radio" data-t="problema">⚠️ Algo errado</button><button role="radio" data-t="elogio">💛 Elogio</button></div>
+  <div class="fbSobre" id="fbSobre" hidden></div>
+  <label class="fbRot" for="fbTexto" id="fbPerg">O que você gostaria que o app fizesse?</label>
+  <textarea id="fbTexto" rows="5" maxlength="2000"></textarea>
+  <label class="fbRot" for="fbContato">Quer resposta? Deixe um contato <span class="sub">(opcional)</span></label>
+  <input id="fbContato" type="text" maxlength="120" autocomplete="off" placeholder="e-mail, Instagram…">
+  <p class="sub">Vai só pro criador do app, junto com a versão e se é celular ou computador. Não escreva seu endereço nem documentos.</p>
+  <button class="btnPrim" id="fbEnviar">Enviar</button>
+  <p class="fbEstado" id="fbEstado" aria-live="polite"></p>
+  <p class="sub" id="fbGithub"></p>
 </div>
 
 <div class="folha" id="folhaApoio" role="dialog" aria-modal="true">

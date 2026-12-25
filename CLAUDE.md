@@ -35,7 +35,7 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
 - Troncais/ligeirinhos andam em **canaleta** (pouco afetados por trânsito); alimentadoras e
   convencionais sofrem mais. O fator trânsito deve pesar por tipo de linha.
 
-## Estado atual (v0.23.0)
+## Estado atual (v0.27.0)
 - **Roteador A→B funcionando** (modo Somente Papel), estilo Moovit, sem anúncio/Uber/"baixe o app".
   - `extrator/extrair_rede.py` lê o GTFS e gera `dados/rede.json` (paradas, estações, linhas,
     padrões de percurso + modelo de tempo), `dados/horarios_<servico>.json` e
@@ -118,6 +118,27 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
   (`Lugares.busca(q, perto)`): baixa só os pedaços das palavras digitadas. No app, grupo
   "Lugares" (`#grupoLugares`, preenchido depois; `GERACAO_LUGAR` descarta resposta velha).
   Gerado no workflow `atualizar-enderecos.yml`.
+- **v0.24** — viagem em andamento: `GUIA` não para ao fechar o detalhe; `salvaViagem()` guarda
+  `oc_viagem` {j, o, d, k, idx, avisos, dia, rede} (a jornada é JSON puro; `chaveRede()` invalida se
+  o GTFS mudar); `retomaViagem()` no fim do `carrega()`; `pintaBarraViagem()` (`#barraViagem`);
+  `textoGuia()` (usado no painel e na faixa; atraso típico e `perdeu`); `outraRotaDaqui()`;
+  `paraGuia(true)` esquece a viagem. Nomes das linhas por extenso: `por_extenso()` em
+  `extrair_rede.py` (`EXTENSO_FRASES/PALAVRAS`, `ACENTOS`), nome original em `linhas[].curto`.
+- **v0.25** — "Fale com a gente" (`#folhaFeedback`, `abreFeedback(tipo, titulo, sobre)`): ideia /
+  algo errado / elogio, contato opcional. Destino em `dados/contato.json`: `google` (url
+  `/formResponse` + `campos` entry.N, POST `no-cors`) ou `form` (Formspree, JSON); vazio = abre
+  issue no GitHub (`linkProblema(..., pronto)`). Sem internet: fila `oc_fb_fila`, `enviaFila()` no
+  `online` e no `carrega()`. Rascunho em `oc_rascunho`.
+- **v0.26** — "Da sua casa até…" no Início (`pintaConhecidos`, `#conhecidos`): `Rede.alcance(o, t0)`
+  uma vez (cópia do `_star`) + `perto(lugar, 700)` + caminhada; a pé se ≤ 25 min. Origem: "Daqui"
+  (GPS, se longe de casa) ou "De casa" (`conhDe`). Lugares em `dados/conhecidos.json` (g: dia/passeio).
+- **v0.27** — mascote Oni: `oniSvg(cara)` (""/busca/dorme/feliz/ops; cores por `--oniPele`,
+  `--oniChifre`), `esperando(txtOni, txtSimples)` e `vazioOni(cara, html)`; `temOni()` lê `oc_oni`
+  (Ajustes → Mascote, `#segOni`). Coleção Japão em `TEMAS` (`g: "jp"`: sakura, matcha, onda, toquio,
+  laca): além de `--acento` mudam `--bg/--card/--linha/--topo` e a estampa do topo (`--topoImg`,
+  `--topoTam`, `--topoPos`, `--topoBorda`); no topo o destaque usa a versão clara. Selos de máscara
+  (`SELOS_AP` com `pele`, `seloHtml`): a cor vai pra `--oniPele` no `<html>`. O nome do app NÃO
+  mudou (candidato: OniBus; só depois de checar marca/domínio).
 - **Licença GPLv3.** Layout de PC: detalhe com painel à esquerda e mapa à direita (≥1000 px).
 - Material para os órgãos: `docs/apresentacao.md` (pitch, contrapartidas, roteiro de reunião,
   perguntas/objeções) e `docs/emails-sistemas.md` (passo a passo, e-mails, texto da LAI).
@@ -131,7 +152,10 @@ combinação de linhas chega antes). Começa em **Curitiba (URBS)**, depois:
    Pedidos de dados enviados/a enviar: `docs/emails-sistemas.md` (tabela de acompanhamento no fim).
 4. Do histórico de GPS: fins de semana (hoje só dias úteis); usar o atraso típico no cálculo
    da rota (hoje só aparece como aviso).
-5. Tempo real quando a credencial da URBS chegar (`docs/pedido-acesso-dados.md`).
+5. Tempo real quando a credencial da URBS chegar (`docs/pedido-acesso-dados.md`). O pedido
+   ainda não foi enviado (tabela em `docs/emails-sistemas.md`). A credencial não pode ir no app
+   (site público): vai precisar de um intermediário pequeno (ex.: Cloudflare Worker) com ela em
+   segredo, que repassa as posições.
 6. Testar o PIX num app de banco de verdade (chave já configurada).
 7. Encontro: escolher a categoria do lugar (bar, shopping…) antes de calcular.
 8. RMC: ver `docs/rmc-e-tempo-real.md`.

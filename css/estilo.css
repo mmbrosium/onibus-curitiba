@@ -215,6 +215,7 @@ main{flex:1;display:flex;flex-direction:column}
 .passo .ct .chip{margin:4px 0}
 .passo .ct .alts{font-size:.8rem;color:var(--sub);margin-top:4px}
 .passo .ct .alts .chip{transform:scale(.9);margin:2px 1px}
+.passo .ct .alts .alt1{display:flex;align-items:center;gap:4px;margin-top:2px}
 .passo .verParadas{font-size:.82rem;color:var(--acento);font-weight:600;margin-top:4px;display:inline-flex;align-items:center;gap:2px}
 .paradasLista{list-style:none;margin-top:6px;font-size:.84rem;color:var(--sub);display:none}
 .paradasLista.on{display:block}
@@ -386,6 +387,21 @@ a.btnSec{color:var(--txt);text-decoration:none;width:100%;margin:4px 0 6px}
 .gBot button[disabled]{opacity:.35}
 .gBot #gVolta{background:var(--hover);color:var(--txt);padding:8px 13px}
 .gEt{font-size:.8rem;color:var(--sub)}
+.gOutra{display:flex;align-items:center;gap:6px;margin-top:10px;padding:8px 12px;border-radius:10px;border:1px solid var(--linha);
+  background:transparent;color:var(--acento);font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
+.gOutra .ic{color:currentColor}
+.gOutra.forte{background:#fde68a;border-color:#f59e0b;color:#78350f}
+/* faixa "viagem em andamento" (detalhe fechado) */
+.barraViagem{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2500;display:flex;align-items:center;gap:12px;
+  padding:10px 14px;border:0;border-left:5px solid var(--cor);border-radius:14px;background:var(--card);color:var(--txt);font:inherit;text-align:left;
+  box-shadow:0 6px 24px rgba(0,0,0,.28);cursor:pointer}
+.barraViagem .gIc{width:36px;height:36px;border-radius:10px}
+.barraViagem .tx{flex:1;min-width:0}
+.barraViagem .tx small{display:block;font-size:.72rem;color:var(--sub);text-transform:uppercase;letter-spacing:.04em}
+.barraViagem .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barraViagem > .ic{flex:none;color:var(--sub)}
+@media (min-width:1000px){.barraViagem{left:auto;width:420px}}
+body:has(.barraViagem) .vista{padding-bottom:84px}
 .mkEu{width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgba(37,99,235,.25),0 1px 4px rgba(0,0,0,.4)}
 
 /* reportar, avisos do dia, acessibilidade */
@@ -503,3 +519,76 @@ a.btnSec{text-decoration:none;color:inherit}
   background:var(--acento);color:#fff;font:inherit;font-size:.92rem;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer}
 .avisoVersao .ic{width:20px;height:20px;fill:currentColor;flex:none}
 .vazio .tentaDeNovo{margin:12px auto 0;padding:0 18px;flex:none}
+body:has(.barraViagem) .avisoVersao{bottom:calc(96px + env(safe-area-inset-bottom))}
+
+/* fale com a gente (v0.25) */
+.fbRot{display:block;margin:12px 0 4px;font-size:.9rem;font-weight:600}
+#fbTexto,#fbContato{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--linha,#ccc);
+  background:var(--bg);color:var(--txt);font:inherit;font-size:1rem}
+#fbTexto{resize:vertical;min-height:110px}
+#fbTexto:focus,#fbContato:focus{outline:2px solid var(--acento);outline-offset:1px}
+.fbSobre{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:.84rem;color:var(--sub)}
+.fbSobre b{display:block;color:var(--txt)}
+.fbEstado{min-height:1.2em;margin:8px 0 0;font-size:.9rem;font-weight:600}
+.fbEstado.ok{color:var(--acento)}
+.fbEstado.erro{color:#c0392b}
+#fbEnviar:disabled{opacity:.6}
+button.reportar{background:none;border:0;padding:0;cursor:pointer;font:inherit;font-size:.86rem}
+
+/* lugares conhecidos (v0.26) */
+.conhCab{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.conhDe{display:flex;background:var(--bg);border:1px solid var(--linha);border-radius:999px;padding:2px;text-transform:none;letter-spacing:0}
+.conhDe button{padding:4px 10px;border-radius:999px;font-size:.78rem;font-weight:700;color:var(--sub)}
+.conhDe button.on{background:var(--card);color:var(--txt);box-shadow:var(--sombra)}
+.conhGrade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:6px 16px 2px}
+.conh{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 12px;border-radius:12px;background:var(--card);box-shadow:var(--sombra);text-align:left;min-height:58px}
+.conh b{font-size:.9rem;line-height:1.2}
+.conh span{display:flex;align-items:center;gap:4px;font-size:.82rem;color:var(--sub)}
+.conh span .ic{width:14px;height:14px;color:var(--acento)}
+.conh:disabled{opacity:.6;cursor:default}
+.conhMais{display:block;margin:8px 16px 0;font-size:.88rem}
+@media (min-width:700px){.conhGrade{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* v0.27 — mascote Oni e temas da coleção Japão */
+.topo{background-image:var(--topoImg,none);background-size:var(--topoTam,auto);background-position:var(--topoPos,0 0);box-shadow:var(--topoBorda,none)}
+:root[data-tema="sakura"]{--acento:#c2386f;--acentoTxt:#fff;--bg:#fbf1f4;--hover:#f8e8ee;--linha:#f0d9e1;--topo:#3b1a2c;--topo2:#52263e;--topoImg:radial-gradient(circle at 20% 30%,rgba(255,182,206,.38) 0 2.5px,transparent 3px),radial-gradient(circle at 70% 72%,rgba(255,182,206,.24) 0 2px,transparent 2.5px);--topoTam:46px 38px}
+:root[data-tema="matcha"]{--acento:#557a1f;--acentoTxt:#fff;--bg:#f3f5ec;--hover:#eaeedf;--linha:#dfe5cf;--topo:#232e17;--topo2:#32401f;--topoImg:repeating-linear-gradient(60deg,rgba(255,255,255,.05) 0 1px,transparent 1px 13px),repeating-linear-gradient(-60deg,rgba(255,255,255,.05) 0 1px,transparent 1px 13px)}
+:root[data-tema="onda"]{--acento:#1d4f91;--acentoTxt:#fff;--bg:#eef3f8;--hover:#e4ecf5;--linha:#d6e0ec;--topo:#102a4f;--topo2:#173a69;--topoImg:radial-gradient(circle at 50% 115%,transparent 0 5px,rgba(255,255,255,.1) 5px 6px,transparent 6px 9px,rgba(255,255,255,.1) 9px 10px,transparent 10px 13px,rgba(255,255,255,.1) 13px 14px,transparent 14px),radial-gradient(circle at 50% 115%,transparent 0 5px,rgba(255,255,255,.1) 5px 6px,transparent 6px 9px,rgba(255,255,255,.1) 9px 10px,transparent 10px 13px,rgba(255,255,255,.1) 13px 14px,transparent 14px);--topoTam:28px 14px;--topoPos:0 0,14px 7px}
+:root[data-tema="toquio"]{--acento:#c81e7c;--acentoTxt:#fff;--bg:#f5f1fa;--hover:#ece5f5;--linha:#e3daf0;--topo:#150a28;--topo2:#24123f;--topoImg:linear-gradient(120deg,rgba(255,45,149,.22),transparent 45%,rgba(34,211,238,.2));--topoBorda:inset 0 -2px 0 #ff2d95}
+:root[data-tema="laca"]{--acento:#a3201a;--acentoTxt:#fff;--bg:#f7f1ea;--hover:#f0e7db;--linha:#e8dccb;--topo:#1c0d0b;--topo2:#2e1612;--topoImg:linear-gradient(90deg,rgba(240,180,41,.0),rgba(240,180,41,.12),rgba(240,180,41,0));--topoBorda:inset 0 -2px 0 #d4a017}
+:root[data-modo="escuro"][data-tema="sakura"]{--acento:#f9a8c8;--acentoTxt:#3a0d22;--bg:#150f13;--card:#20171c;--hover:#2a1e25;--linha:#35242c;--topo:#1c0d15;--topo2:#2a1420}
+:root[data-modo="escuro"][data-tema="matcha"]{--acento:#b5d67a;--acentoTxt:#18240a;--bg:#10130c;--card:#191d13;--hover:#21271a;--linha:#2b3220;--topo:#0c1008;--topo2:#161c0f}
+:root[data-modo="escuro"][data-tema="onda"]{--acento:#7fb3f5;--acentoTxt:#06192f;--bg:#0b111a;--card:#131b27;--hover:#1a2434;--linha:#223043;--topo:#08172b;--topo2:#0f2340}
+:root[data-modo="escuro"][data-tema="toquio"]{--acento:#ff5fb7;--acentoTxt:#2a0519;--andar:#22d3ee;--bg:#0d0916;--card:#171124;--hover:#201833;--linha:#2b2140;--topo:#0b0518;--topo2:#1a0f30}
+:root[data-modo="escuro"][data-tema="laca"]{--acento:#f0b429;--acentoTxt:#2a1a00;--bg:#120c0a;--card:#1d1411;--hover:#271b17;--linha:#36261f;--topo:#140806;--topo2:#24110d}
+@media (prefers-color-scheme:dark){
+  :root:not([data-modo="claro"])[data-tema="sakura"]{--acento:#f9a8c8;--acentoTxt:#3a0d22;--bg:#150f13;--card:#20171c;--hover:#2a1e25;--linha:#35242c;--topo:#1c0d15;--topo2:#2a1420}
+  :root:not([data-modo="claro"])[data-tema="matcha"]{--acento:#b5d67a;--acentoTxt:#18240a;--bg:#10130c;--card:#191d13;--hover:#21271a;--linha:#2b3220;--topo:#0c1008;--topo2:#161c0f}
+  :root:not([data-modo="claro"])[data-tema="onda"]{--acento:#7fb3f5;--acentoTxt:#06192f;--bg:#0b111a;--card:#131b27;--hover:#1a2434;--linha:#223043;--topo:#08172b;--topo2:#0f2340}
+  :root:not([data-modo="claro"])[data-tema="toquio"]{--acento:#ff5fb7;--acentoTxt:#2a0519;--andar:#22d3ee;--bg:#0d0916;--card:#171124;--hover:#201833;--linha:#2b2140;--topo:#0b0518;--topo2:#1a0f30}
+  :root:not([data-modo="claro"])[data-tema="laca"]{--acento:#f0b429;--acentoTxt:#2a1a00;--bg:#120c0a;--card:#1d1411;--hover:#271b17;--linha:#36261f;--topo:#140806;--topo2:#24110d}
+}
+:root[data-tema="laca"] .seloApoiador .ic{color:#f0b429}
+.oni{width:100%;height:auto;display:block;overflow:visible}
+.carregando.comOni::before{display:none}
+.carregando.comOni .oni{width:64px;margin:0 auto 8px;animation:oniPula 1s ease-in-out infinite}
+.carregando.comOni .oniPup{animation:oniOlha 1.6s ease-in-out infinite}
+.vazio.comOni .oni{width:72px;margin:0 auto 6px}
+.vazio.comOni .oniZ{animation:oniZ 2.4s ease-in-out infinite}
+@keyframes oniPula{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes oniOlha{0%,100%{transform:translateX(-2.6px)}50%{transform:translateX(1.2px)}}
+@keyframes oniZ{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.carregando.comOni .oni,.carregando.comOni .oniPup,.vazio.comOni .oniZ{animation:none}}
+.seloOni{display:inline-flex;width:20px;height:20px}
+.seloApoiador .seloOni{width:22px;height:22px}
+.fbEstado .oni{display:inline-block;width:26px;vertical-align:middle;margin-right:6px}
+.oniSobre{display:flex;gap:12px;align-items:center}
+.oniSobre>span{flex:0 0 64px}
+.grupoT{flex:0 0 100%;margin-top:4px}
+.grupoT .jp{font-weight:700;color:var(--acento)}
+/* no topo (sempre escuro) a cor de destaque é a versão clara, senão some */
+:root[data-tema="sakura"] .topo{--acento:#f9a8c8}
+:root[data-tema="matcha"] .topo{--acento:#b5d67a}
+:root[data-tema="onda"] .topo{--acento:#7fb3f5}
+:root[data-tema="toquio"] .topo{--acento:#ff5fb7}
+:root[data-tema="laca"] .topo{--acento:#f0b429}
